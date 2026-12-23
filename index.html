@@ -1,0 +1,4379 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>サモンズボード 圖鑑工具</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #0f1923;
+  --card-bg: #1a2634;
+  --card-hover: #243447;
+  --border: #2d4a5e;
+  --text: #e0e6ed;
+  --text-dim: #9baab7;
+  --accent: #4fc3f7;
+  --owned-bg: #1b3a2a;
+  --owned-bg-hover: #1f4533;
+  --owned-border: #2ecc71;
+  --score-high: #f1c40f;
+  --score-mid: #e67e22;
+  --score-low: #95a5a6;
+  --type-atk: #e74c3c;
+  --type-hp: #2ecc71;
+  --type-bal: #3498db;
+  --el-fire: #e74c3c;
+  --el-water: #3498db;
+  --el-wood: #2ecc71;
+  --el-light: #f1c40f;
+  --el-dark: #9b59b6;
+}
+
+body {
+  font-family: 'Noto Sans TC', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body.modal-open {
+  overflow: hidden;
+  position: fixed;
+  width: 100%;
+  left: 0;
+  right: 0;
+}
+
+/* Header */
+.header {
+  background: linear-gradient(135deg, #1a2634 0%, #2d4a5e 100%);
+  padding: 16px 20px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  border-bottom: 1px solid var(--border);
+}
+
+.header h1 {
+  font-size: 20px;
+  margin-bottom: 8px;
+}
+
+.header-stats {
+  display: flex;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--text-dim);
+  flex-wrap: wrap;
+}
+
+.header-stats span { white-space: nowrap; }
+.header-stats .owned-count { color: var(--owned-border); font-weight: 700; }
+
+/* Controls */
+.controls {
+  padding: 12px 20px;
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.search-box {
+  flex: 1;
+  min-width: 200px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.search-box:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.search-box:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+select, .btn {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+select:focus, .btn:focus { outline: none; border-color: var(--accent); }
+select:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.btn { transition: background 0.2s, color 0.2s, border-color 0.2s; }
+.btn:hover { background: var(--card-hover); }
+.btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+.btn-owned {
+  background: var(--owned-bg);
+  border-color: var(--owned-border);
+  color: var(--owned-border);
+}
+
+.btn-export { margin-left: auto; }
+
+/* Filter Tags */
+.filter-group {
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.filter-group-header {
+  padding: 6px 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.filter-group-title {
+  font-size: 12px;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+.filter-group-toggle {
+  font-size: 10px;
+  color: var(--text-dim);
+  transition: transform 0.2s;
+}
+
+.filter-group.collapsed .filter-group-toggle {
+  transform: rotate(-90deg);
+}
+
+.filter-group-count {
+  font-size: 11px;
+  color: var(--accent);
+  margin-left: 4px;
+}
+
+.filter-tags {
+  padding: 4px 20px 8px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.filter-group.collapsed .filter-tags {
+  display: none;
+}
+
+.tag {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-dim);
+  transition: all 0.2s;
+}
+
+.tag:hover { border-color: var(--accent); color: var(--text); }
+.tag.active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+
+
+/* 遊戲風格角色圖示 */
+.role-icon {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+  margin-right: 2px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.3));
+}
+.tag.active .role-icon { filter: brightness(0) drop-shadow(0 1px 1px rgba(0,0,0,0.1)); }
+
+/* Reset bar */
+.reset-bar {
+  padding: 6px 20px;
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+  display: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.reset-bar.active { display: flex; }
+
+.reset-bar .filter-summary {
+  flex: 1;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.reset-bar .filter-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  margin: 1px 2px;
+  border-radius: 12px;
+  font-size: 11px;
+  background: var(--accent);
+  color: #000;
+}
+
+.btn-reset {
+  background: #c0392b;
+  border-color: #c0392b;
+  color: #fff;
+  font-size: 12px;
+  padding: 4px 12px;
+}
+
+.btn-reset:hover { background: #e74c3c; }
+
+/* Monster Grid */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 6px;
+  padding: 12px 20px;
+}
+
+.monster-card {
+  position: relative;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  contain: layout style;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 80px;
+}
+
+.monster-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  border: 2px solid var(--border);
+  flex-shrink: 0;
+  background: var(--bg);
+  object-fit: cover;
+}
+
+/* Hide big-card art in default (card/list) mode */
+.card-art-wrap { display: none; }
+/* Obtain tag on card */
+.card-obtain {
+  font-size: 9px; padding: 1px 5px; border-radius: 3px;
+  background: rgba(230,126,34,0.2); color: #e67e22;
+  white-space: nowrap; margin-top: 1px; display: inline-block;
+}
+
+/* No data indicator */
+.card-nodata {
+  font-size: 9px; color: var(--text-dim); opacity: 0.5;
+  margin-top: 1px;
+}
+
+/* Card tags */
+.card-tags {
+  display: flex; flex-wrap: wrap; gap: 2px; margin-top: 3px;
+}
+.card-tag {
+  font-size: 9px; padding: 0 4px; border-radius: 3px; line-height: 16px;
+  background: rgba(79,195,247,0.12); color: var(--accent); white-space: nowrap;
+}
+.card-tag.t-chain { background: rgba(46,204,113,0.15); color: #2ecc71; }
+.card-tag.t-speed { background: rgba(241,196,15,0.15); color: #f1c40f; }
+.card-tag.t-dmg { background: rgba(231,76,60,0.15); color: #e74c3c; }
+.card-tag.t-def { background: rgba(52,152,219,0.15); color: #3498db; }
+.card-tag.t-support { background: rgba(155,89,182,0.15); color: #9b59b6; }
+
+/* Soul recommendation section */
+.soul-section { margin-top: 16px; }
+.soul-title {
+  font-size: 13px; font-weight: 600; color: #f1c40f;
+  margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--border);
+}
+.soul-item {
+  display: flex; gap: 8px; align-items: center;
+  padding: 4px 0; font-size: 12px; border-bottom: 1px solid var(--border);
+}
+.soul-item:last-child { border-bottom: none; }
+.soul-icon { width: 24px; height: 24px; flex-shrink: 0; border-radius: 4px; vertical-align: middle; }
+.soul-name { color: var(--accent); font-weight: 500; white-space: nowrap; }
+.soul-effect { color: var(--text-dim); flex: 1; }
+
+/* Similar characters section */
+.similar-section { margin-top: 16px; }
+.similar-section .team-slots {
+  flex-wrap: wrap; overflow-x: visible;
+}
+.similar-title {
+  font-size: 13px; font-weight: 600; color: var(--accent);
+  margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--border);
+}
+
+.monster-card.owned .monster-icon {
+  border-color: var(--owned-border);
+}
+
+.card-star {
+  font-size: 18px; cursor: pointer; color: var(--border);
+  transition: all 0.2s; user-select: none; line-height: 1; flex-shrink: 0;
+  padding: 13px; margin: -13px;
+}
+.card-star:hover { transform: scale(1.2); color: var(--score-high); }
+.monster-card.owned .card-star { color: var(--owned-border); }
+
+.el-badge {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  text-align: center;
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.el-fire { background: var(--el-fire); color: #fff; }
+.el-water { background: var(--el-water); color: #fff; }
+.el-wood { background: var(--el-wood); color: #fff; }
+.el-light { background: var(--el-light); color: #000; }
+.el-dark { background: var(--el-dark); color: #fff; }
+
+.rarity {
+  font-size: 11px;
+  color: var(--score-high);
+  white-space: nowrap;
+}
+
+.monster-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 4px 12px rgba(79,195,247,0.2);
+}
+
+.monster-card.owned {
+  border-color: var(--owned-border);
+}
+.monster-card.owned:hover {
+  border-color: var(--owned-border);
+  box-shadow: 0 4px 12px rgba(46,204,113,0.2);
+}
+
+.monster-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.monster-name {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+.monster-types {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.monster-scores {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.score-badge {
+  text-align: center;
+  flex: 1;
+  background: rgba(0,0,0,0.2);
+  border-radius: 4px;
+  padding: 2px 0;
+}
+
+.score-label {
+  font-size: 8px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+}
+
+.score-value {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.score-value.high { color: var(--score-high); }
+.score-value.mid { color: var(--score-mid); }
+.score-value.low { color: var(--score-low); }
+
+.type-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.type-atk { background: rgba(231,76,60,0.2); color: #e74c3c; }
+.type-hp { background: rgba(46,204,113,0.2); color: #2ecc71; }
+.type-bal { background: rgba(52,152,219,0.2); color: #3498db; }
+
+/* Status bar */
+.status-bar {
+  padding: 8px 20px;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+/* Loading spinner */
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  gap: 16px;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-text {
+  color: var(--text-dim);
+  font-size: 14px;
+}
+
+.loading-progress {
+  width: 200px;
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.loading-progress-bar {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 0.3s;
+  width: 0%;
+}
+
+/* Bulk mode */
+.bulk-bar {
+  padding: 8px 20px;
+  background: #2d1f0e;
+  border-bottom: 1px solid #e67e22;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.bulk-bar.active { display: flex; }
+.bulk-bar.active ~ .grid .monster-card { cursor: crosshair; }
+.bulk-bar.active ~ .grid .monster-card:active { transform: scale(0.97); transition: transform 0.1s; }
+
+.bulk-bar .btn {
+  background: #e67e22;
+  border-color: #e67e22;
+  color: #000;
+  font-weight: 500;
+}
+
+/* Import/Export Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 200;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-overlay.active { display: flex; }
+
+.modal {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 500px;
+  width: 90%;
+  max-height: 80vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.modal h2 { font-size: 18px; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+
+.modal textarea {
+  width: 100%;
+  height: 200px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  font-family: monospace;
+  font-size: 12px;
+  resize: vertical;
+}
+.modal textarea:focus { outline: none; border-color: var(--accent); }
+.modal textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.modal .btn-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  justify-content: flex-end;
+}
+
+
+/* Detail Modal */
+.detail-overlay {
+  display: none; position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.75); z-index: 300;
+  justify-content: center; align-items: center;
+}
+.detail-overlay.active { display: flex; }
+.detail-panel {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 16px; max-width: 420px; width: 92%;
+  max-height: 90vh; overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  contain: layout style paint;
+}
+.detail-handle {
+  display: none;
+}
+.detail-header {
+  position: relative; display: flex; align-items: center;
+  gap: 16px; padding: 20px;
+  background: linear-gradient(135deg, var(--bg) 0%, var(--card-bg) 100%);
+}
+.detail-icon {
+  width: 96px; height: 96px; border-radius: 12px;
+  border: 3px solid var(--border); object-fit: cover; flex-shrink: 0;
+}
+.detail-header.owned .detail-icon {
+  border-color: var(--owned-border); box-shadow: 0 0 12px rgba(46,204,113,0.3);
+}
+.detail-title { flex: 1; min-width: 0; }
+.detail-name { font-size: 20px; font-weight: 700; word-break: break-all; }
+.detail-sub-info { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+.detail-star {
+  position: absolute; top: 12px; right: 12px;
+  font-size: 32px; cursor: pointer; color: var(--border);
+  transition: all 0.2s; line-height: 1; user-select: none;
+}
+.detail-star:hover { transform: scale(1.2); }
+.detail-star.owned { color: var(--owned-border); text-shadow: 0 0 8px rgba(46,204,113,0.5); }
+.detail-art-wrap {
+  width: 100%; text-align: center;
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  min-height: 120px; position: relative;
+  background: linear-gradient(135deg, var(--bg) 25%, var(--card-hover) 50%, var(--bg) 75%);
+  background-size: 200% 200%;
+  animation: shimmer 1.5s ease infinite;
+}
+.detail-art-wrap.loaded { animation: none; background: var(--bg); min-height: 0; }
+.detail-art {
+  max-width: 100%; max-height: 300px; object-fit: contain; display: block; margin: 0 auto;
+  opacity: 0; transition: opacity 0.3s ease; cursor: pointer;
+}
+.detail-art.loaded { opacity: 1; }
+.detail-body { padding: 16px 20px 20px; }
+.detail-scores { display: flex; gap: 12px; margin-bottom: 16px; }
+.detail-score-box {
+  flex: 1; text-align: center; padding: 12px;
+  border-radius: 10px; background: var(--bg);
+}
+.detail-score-label { font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
+.detail-score-num { font-size: 28px; font-weight: 700; }
+.detail-info-grid {
+  display: grid; grid-template-columns: auto 1fr;
+  gap: 6px 12px; font-size: 13px;
+}
+.detail-info-grid dt { color: var(--text-dim); text-align: right; }
+.detail-info-grid dd { font-weight: 500; }
+.detail-actions { margin-top: 16px; display: flex; gap: 8px; }
+.detail-actions .btn { flex: 1; text-align: center; }
+.btn-gw { background: #e67e22; border-color: #e67e22; color: #fff; }
+.btn-gw:hover { background: #d35400; }
+
+
+.detail-tags {
+  margin-top: 12px;
+}
+.detail-tags-title {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+}
+.detail-tag {
+  display: inline-block;
+  padding: 3px 8px;
+  margin: 2px;
+  border-radius: 4px;
+  font-size: 11px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.detail-tag.chain { border-color: #e67e22; color: #e67e22; }
+.detail-tag.buff { border-color: #3498db; color: #3498db; }
+.detail-tag.dmg { border-color: #e74c3c; color: #e74c3c; }
+.detail-tag.def { border-color: #9b59b6; color: #9b59b6; }
+
+/* Ability Section */
+.detail-abilities { margin-top: 16px; }
+.ability-section {
+  margin-bottom: 12px; padding: 10px 12px;
+  background: var(--bg); border-radius: 8px;
+  border-left: 3px solid var(--accent);
+}
+.ability-section.ls { border-left-color: #f1c40f; }
+.ability-section.as { border-left-color: #e74c3c; }
+.ability-section.tp { border-left-color: #9b59b6; }
+.ability-section.pot { border-left-color: #2ecc71; }
+.ability-label {
+  font-size: 11px; font-weight: 700; color: var(--text-dim);
+  margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px;
+}
+.ability-name {
+  font-size: 13px; font-weight: 700; color: var(--accent);
+  margin-bottom: 2px;
+}
+.ability-section.ls .ability-name { color: #f1c40f; }
+.ability-section.as .ability-name { color: #e74c3c; }
+.ability-section.tp .ability-name { color: #9b59b6; }
+.ability-effect {
+  font-size: 12px; line-height: 1.6; color: var(--text);
+  word-break: break-word; overflow-wrap: break-word;
+}
+.ability-meta {
+  font-size: 11px; color: var(--text-dim); margin-top: 4px;
+}
+.ability-stats {
+  display: flex; gap: 12px; margin-bottom: 12px;
+}
+.ability-stat-box {
+  flex: 1; text-align: center; padding: 8px;
+  background: var(--bg); border-radius: 8px;
+}
+.ability-stat-label { font-size: 10px; color: var(--text-dim); }
+.ability-stat-value { font-size: 18px; font-weight: 700; color: var(--accent); }
+.pot-item {
+  padding: 4px 0; border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.pot-item:last-child { border-bottom: none; }
+.pot-level { font-weight: 700; color: #2ecc71; font-size: 11px; }
+
+/* Awakening section */
+.awaken-section {
+  margin-top: 16px; padding: 12px;
+  background: var(--bg); border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.awaken-title {
+  font-size: 13px; font-weight: 700; margin-bottom: 8px;
+  color: #e67e22; display: flex; align-items: center; gap: 6px;
+}
+.awaken-revolt {
+  font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 6px;
+}
+.awaken-dungeon {
+  padding: 6px 10px; margin-bottom: 4px;
+  background: var(--card-bg); border-radius: 6px;
+  font-size: 12px; border-left: 3px solid #e67e22;
+}
+.awaken-dungeon-name { color: var(--accent); font-weight: 500; }
+.awaken-dungeon-area { color: var(--text-dim); font-size: 11px; }
+.awaken-boss { font-size: 11px; color: var(--text-dim); margin-top: 6px; }
+
+/* Team Recommendation */
+.team-rec { margin-top: 16px; }
+.team-rec-title {
+  font-size: 14px; font-weight: 700; margin-bottom: 10px;
+  padding-bottom: 6px; border-bottom: 1px solid var(--border);
+}
+.team-label {
+  font-size: 12px; font-weight: 600; color: var(--accent);
+  margin: 10px 0 6px; display: flex; align-items: center; gap: 6px;
+}
+.team-label-icon { font-size: 14px; }
+.team-slots {
+  display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;
+}
+.team-slot {
+  position: relative; flex-shrink: 0; width: 72px; text-align: center;
+  cursor: pointer; border-radius: 8px; padding: 4px;
+  border: 1px solid transparent; transition: all 0.2s;
+}
+.team-slot:hover { border-color: var(--accent); background: var(--card-hover); }
+.team-slot img {
+  width: 56px; height: 56px; border-radius: 8px;
+  border: 2px solid var(--border); object-fit: cover;
+  display: block; margin: 0 auto;
+}
+.team-slot.is-owned img { border-color: var(--owned-border); }
+.team-slot.is-leader img { border-color: var(--accent); box-shadow: 0 0 8px rgba(79,195,247,0.4); }
+.team-slot-name {
+  font-size: 9px; margin-top: 3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--text-dim);
+}
+.team-slot-score { font-size: 9px; color: var(--score-high); }
+.team-slot-badge {
+  position: absolute; top: 2px; left: 6px;
+  width: 14px; height: 14px; font-size: 8px; line-height: 14px;
+  border-radius: 50%; text-align: center; font-weight: 700;
+}
+.team-slot-role {
+  position: absolute; top: 2px; right: 6px;
+  font-size: 9px; font-weight: 700; background: rgba(0,0,0,0.7); color: #fff;
+  padding: 1px 4px; border-radius: 3px; line-height: 1.3;
+}
+.team-note { font-size: 10px; color: var(--text-dim); margin-top: 6px; }
+
+/* Awakened badge */
+.card-awaken {
+  display: inline-block;
+  background: linear-gradient(135deg, #e67e22, #f39c12);
+  color: #fff; font-size: 9px; font-weight: 700;
+  padding: 1px 5px; border-radius: 3px;
+  letter-spacing: 0.5px; margin-left: 4px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+.awaken-scores {
+  display: flex; gap: 6px; margin-top: 2px;
+}
+.awaken-scores .score-badge {
+  background: rgba(230,126,34,0.15);
+}
+
+/* NEW badge for recently added characters */
+.card-new {
+  display: inline-block;
+  background: linear-gradient(135deg, #e74c3c, #ff6b6b);
+  color: #fff; font-size: 9px; font-weight: 700;
+  padding: 1px 5px; border-radius: 3px;
+  letter-spacing: 0.5px; margin-left: 4px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  animation: newPulse 2s infinite;
+}
+@keyframes newPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+/* Dungeon Advisor modal */
+.dungeon-overlay {
+  display: none; position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.75); z-index: 250;
+  justify-content: center; align-items: center;
+}
+.dungeon-overlay.active { display: flex; }
+.dungeon-panel {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 16px; max-width: 600px; width: 94%;
+  max-height: 90vh; overflow-y: auto; padding: 20px;
+  overscroll-behavior: contain;
+}
+.dungeon-title {
+  font-size: 18px; font-weight: 700; margin-bottom: 16px;
+  padding-bottom: 8px; border-bottom: 1px solid var(--border);
+}
+.dungeon-field { margin-bottom: 14px; }
+.dungeon-field-label { font-size: 12px; font-weight: 600; color: var(--text-dim); margin-bottom: 6px; }
+.dungeon-el-group { display: flex; gap: 6px; flex-wrap: wrap; }
+.dungeon-el-btn {
+  padding: 6px 14px; border-radius: 8px; cursor: pointer;
+  border: 2px solid var(--border); background: var(--bg);
+  color: var(--text); font-size: 13px; font-weight: 600;
+  transition: all 0.2s;
+}
+.dungeon-el-btn:hover { border-color: var(--accent); }
+.dungeon-el-btn.active { border-color: var(--accent); background: var(--accent); color: #000; }
+.dungeon-gimmick-group { display: flex; gap: 6px; flex-wrap: wrap; }
+.dungeon-gimmick {
+  padding: 4px 10px; border-radius: 12px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--bg);
+  color: var(--text-dim); font-size: 12px; transition: all 0.2s;
+}
+.dungeon-gimmick:hover { border-color: var(--accent); color: var(--text); }
+.dungeon-gimmick.active { background: var(--accent); color: #000; border-color: var(--accent); }
+.dungeon-result { margin-top: 16px; }
+.dungeon-result-title {
+  font-size: 13px; font-weight: 600; color: var(--accent);
+  margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--border);
+}
+.dungeon-no-result { font-size: 12px; color: var(--text-dim); padding: 12px 0; }
+.dungeon-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+/* Update log section */
+.update-log-overlay {
+  display: none; position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.75); z-index: 250;
+  justify-content: center; align-items: center;
+}
+.update-log-overlay.active { display: flex; }
+.update-log-panel {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 16px; max-width: 500px; width: 92%;
+  max-height: 90vh; overflow-y: auto; padding: 20px;
+  overscroll-behavior: contain;
+}
+.update-log-title {
+  font-size: 18px; font-weight: 700; margin-bottom: 16px;
+  padding-bottom: 8px; border-bottom: 1px solid var(--border);
+}
+.update-log-item {
+  display: flex; gap: 10px; align-items: center;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+  cursor: pointer; transition: background 0.2s;
+}
+.update-log-item:hover { background: var(--card-hover); }
+.update-log-item img {
+  width: 40px; height: 40px; border-radius: 6px; flex-shrink: 0;
+  border: 1px solid var(--border); object-fit: cover;
+}
+.update-log-info { flex: 1; min-width: 0; }
+.update-log-name { font-size: 13px; font-weight: 600; }
+.update-log-meta { font-size: 11px; color: var(--text-dim); }
+.update-log-empty { font-size: 13px; color: var(--text-dim); padding: 20px 0; text-align: center; }
+.new-count-badge {
+  display: inline-block; background: #e74c3c; color: #fff;
+  font-size: 10px; font-weight: 700; padding: 1px 5px;
+  border-radius: 8px; margin-left: 4px; vertical-align: middle;
+}
+
+/* View mode toggle */
+.view-toggle {
+  display: flex;
+  gap: 0;
+  margin-left: 4px;
+}
+
+.view-toggle .btn {
+  border-radius: 0;
+  padding: 8px 10px;
+  font-size: 14px;
+  min-width: 36px;
+  text-align: center;
+}
+
+.view-toggle .btn:first-child { border-radius: 6px 0 0 6px; }
+.view-toggle .btn:last-child { border-radius: 0 6px 6px 0; }
+
+/* List mode */
+.grid.list-mode {
+  grid-template-columns: 1fr;
+  gap: 2px;
+}
+
+.grid.list-mode .monster-card {
+  padding: 4px 10px;
+  border-radius: 4px;
+}
+
+.grid.list-mode .monster-icon {
+  width: 40px; height: 40px;
+  border-radius: 6px;
+}
+
+.grid.list-mode .card-star {
+  font-size: 16px;
+}
+
+.grid.list-mode .monster-scores {
+  gap: 4px; margin-top: 0; margin-left: auto; flex-shrink: 0;
+}
+
+.grid.list-mode .score-badge {
+  min-width: 32px; background: none; padding: 0; flex: none;
+}
+
+.grid.list-mode .score-value {
+  font-size: 13px;
+}
+
+.grid.list-mode .card-tags { display: none; }
+.grid.list-mode .score-label { display: none; }
+.grid.list-mode .monster-card:hover { box-shadow: 0 1px 4px rgba(79,195,247,0.15); }
+
+/* Big card mode */
+.grid.big-card-mode {
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.grid.big-card-mode .monster-card {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+  gap: 0;
+}
+
+.grid.big-card-mode .card-art-wrap {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--bg);
+}
+.grid.big-card-mode .card-art-wrap:not(:has(img.loaded)) {
+  background: linear-gradient(135deg, var(--bg) 25%, var(--card-hover) 50%, var(--bg) 75%);
+  background-size: 200% 200%;
+  animation: shimmer 1.5s ease infinite;
+}
+
+.grid.big-card-mode .card-art-img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  transition: transform 0.2s;
+}
+.grid.big-card-mode .monster-card:hover .card-art-img { transform: scale(1.05); }
+
+.grid.big-card-mode .monster-icon { display: none; }
+
+.grid.big-card-mode .card-star {
+  position: absolute; top: 8px; left: 8px; z-index: 3;
+  font-size: 20px; color: rgba(255,255,255,0.5);
+  text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+}
+.grid.big-card-mode .monster-card.owned .card-star {
+  color: var(--owned-border); text-shadow: 0 0 6px rgba(46,204,113,0.5);
+}
+
+.grid.big-card-mode .card-new {
+  position: absolute; top: 8px; right: 8px; z-index: 3; margin-left: 0;
+}
+
+.grid.big-card-mode .monster-card.owned {
+  background: var(--owned-bg);
+}
+.grid.big-card-mode .monster-card.owned:hover {
+  background: var(--owned-bg-hover);
+}
+
+.grid.big-card-mode .monster-info {
+  padding: 8px 10px 4px;
+}
+
+.grid.big-card-mode .monster-scores {
+  margin-top: 0; padding: 0 10px 8px;
+}
+
+.grid.big-card-mode .score-label { font-size: 7px; }
+.grid.big-card-mode .score-value { font-size: 13px; }
+
+.grid.big-card-mode .monster-card.owned .card-art-wrap {
+  border-bottom: 2px solid var(--owned-border);
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Tag count */
+.tag-count {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-left: 2px;
+  opacity: 0.7;
+}
+
+.tag.active .tag-count {
+  color: #000;
+  opacity: 0.6;
+}
+
+/* Recent history */
+.recent-bar {
+  padding: 6px 20px;
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+  display: none;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.recent-bar.active { display: flex; }
+
+.recent-label {
+  font-size: 11px;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+.recent-item {
+  flex-shrink: 0;
+  width: 44px;
+  text-align: center;
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 2px;
+  border: 1px solid transparent;
+  transition: all 0.2s;
+}
+
+.recent-item:hover {
+  border-color: var(--accent);
+  background: var(--card-hover);
+}
+
+.recent-item img {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  object-fit: cover;
+  display: block;
+  margin: 0 auto;
+}
+
+.recent-item-name {
+  font-size: 8px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+
+/* Empty state */
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 60px 20px;
+}
+
+.empty-state-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
+
+.empty-state-text {
+  font-size: 16px;
+  color: var(--text-dim);
+  margin-bottom: 8px;
+}
+
+.empty-state-hint {
+  font-size: 13px;
+  color: var(--text-dim);
+  opacity: 0.6;
+}
+
+/* Detail nav arrows */
+.detail-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.5);
+  color: #fff;
+  border: 1px solid var(--border);
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 310;
+  transition: background 0.2s;
+}
+
+.detail-nav:hover { background: rgba(79,195,247,0.4); }
+.detail-nav.prev { left: 8px; }
+.detail-nav.next { right: 8px; }
+
+/* Stats modal */
+.stats-overlay {
+  display: none; position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.75); z-index: 250;
+  justify-content: center; align-items: center;
+}
+.stats-overlay.active { display: flex; }
+.stats-panel {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 16px; max-width: 500px; width: 92%;
+  max-height: 90vh; overflow-y: auto; padding: 20px;
+  overscroll-behavior: contain;
+}
+.stats-title {
+  font-size: 18px; font-weight: 700; margin-bottom: 16px;
+  padding-bottom: 8px; border-bottom: 1px solid var(--border);
+}
+.stats-section { margin-bottom: 20px; }
+.stats-section-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; color: var(--accent); }
+.stats-bar-row {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 12px;
+}
+.stats-bar-label { width: 50px; text-align: right; flex-shrink: 0; color: var(--text-dim); }
+.stats-bar-track { flex: 1; height: 18px; background: var(--bg); border-radius: 4px; position: relative; overflow: hidden; }
+.stats-bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; min-width: 2px; }
+.stats-bar-text {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  font-size: 10px; font-weight: 600; color: var(--text); text-shadow: 0 0 3px rgba(0,0,0,0.8);
+}
+.stats-summary {
+  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px;
+}
+.stats-box {
+  text-align: center; padding: 10px; background: var(--bg); border-radius: 8px;
+}
+.stats-box-num { font-size: 22px; font-weight: 700; color: var(--accent); }
+.stats-box-label { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+
+/* Team builder modal */
+.team-builder-overlay {
+  display: none; position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.75); z-index: 250;
+  justify-content: center; align-items: center;
+}
+.team-builder-overlay.active { display: flex; }
+.team-builder-panel {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 16px; max-width: 520px; width: 92%;
+  max-height: 90vh; overflow-y: auto; padding: 20px;
+  overscroll-behavior: contain;
+}
+.tb-title {
+  font-size: 18px; font-weight: 700; margin-bottom: 12px;
+  padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.tb-slots {
+  display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap;
+}
+.tb-slot {
+  width: 72px; height: 90px; border: 2px dashed var(--border); border-radius: 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  cursor: pointer; transition: all 0.2s; position: relative;
+}
+.tb-slot:hover { border-color: var(--accent); background: var(--card-hover); }
+.tb-slot.filled { border-style: solid; }
+.tb-slot.filled img {
+  width: 56px; height: 56px; border-radius: 6px; object-fit: cover;
+}
+.tb-slot-label {
+  font-size: 8px; color: var(--text-dim); margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 68px; text-align: center;
+}
+.tb-slot-role {
+  position: absolute; top: 2px; left: 4px;
+  font-size: 8px; background: var(--accent); color: #000;
+  padding: 1px 4px; border-radius: 3px; font-weight: 700;
+}
+.tb-slot-remove {
+  position: absolute; top: -6px; right: -6px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #c0392b; color: #fff; border: none;
+  font-size: 12px; cursor: pointer; display: none;
+  align-items: center; justify-content: center; line-height: 1;
+}
+.tb-slot.filled .tb-slot-remove { display: flex; }
+.tb-search {
+  width: 100%; padding: 8px 12px; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--bg); color: var(--text);
+  font-size: 14px; font-family: inherit; margin-bottom: 8px;
+}
+.tb-search:focus { outline: none; border-color: var(--accent); }
+.tb-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tb-results {
+  max-height: 200px; overflow-y: auto; margin-bottom: 12px;
+  border: 1px solid var(--border); border-radius: 6px;
+}
+.tb-result-item {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+  cursor: pointer; transition: background 0.2s; font-size: 13px;
+}
+.tb-result-item:hover { background: var(--card-hover); }
+.tb-result-item img { width: 32px; height: 32px; border-radius: 4px; object-fit: cover; }
+.tb-saved-list { margin-top: 16px; }
+.tb-saved-title {
+  font-size: 13px; font-weight: 600; color: var(--accent);
+  margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--border);
+}
+.tb-saved-team {
+  display: flex; align-items: center; gap: 6px; padding: 8px;
+  background: var(--bg); border-radius: 8px; margin-bottom: 6px;
+  cursor: pointer; transition: background 0.2s;
+}
+.tb-saved-team:hover { background: var(--card-hover); }
+.tb-saved-team img {
+  width: 36px; height: 36px; border-radius: 4px; object-fit: cover; border: 1px solid var(--border);
+}
+.tb-saved-name {
+  flex: 1; font-size: 12px; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tb-saved-delete {
+  width: 24px; height: 24px; border-radius: 4px;
+  background: transparent; color: var(--text-dim); border: 1px solid var(--border);
+  cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center;
+}
+.tb-saved-delete:hover { background: #c0392b; color: #fff; border-color: #c0392b; }
+.tb-empty { font-size: 12px; color: var(--text-dim); text-align: center; padding: 12px; }
+
+/* Skill search toggle */
+.search-mode-toggle {
+  font-size: 11px; padding: 4px 10px;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--bg); color: var(--text-dim);
+  cursor: pointer; transition: all 0.2s; white-space: nowrap;
+}
+.search-mode-toggle:hover { border-color: var(--accent); color: var(--text); }
+.search-mode-toggle.active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+/* Scroll to top */
+.scroll-top {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #000;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  z-index: 50;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s, transform 0.3s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+.scroll-top.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.scroll-top:hover {
+  transform: scale(1.1);
+}
+
+/* Hide mobile-only elements on desktop */
+.more-toggle { display: none; }
+
+/* Responsive */
+@media (max-width: 600px) {
+  .header { padding: 10px 12px; position: static; }
+  .header h1 { font-size: 16px; }
+  .header-stats { gap: 8px; font-size: 12px; }
+
+  .controls {
+    padding: 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+  }
+  .search-box {
+    grid-column: 1 / 3;
+    min-width: 0;
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .search-mode-toggle {
+    grid-column: 3;
+    font-size: 12px;
+    padding: 8px 6px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  select, .btn { font-size: 13px; padding: 8px 6px; min-height: 44px; }
+  .btn-export { margin-left: 0; }
+  .view-toggle { grid-column: 1 / -1; justify-content: center; margin-left: 0; }
+
+  /* Hide secondary action buttons behind a toggle on mobile */
+  .controls .secondary-action { display: none; }
+  .controls.show-more .secondary-action { display: block; }
+  .more-toggle {
+    display: block;
+    grid-column: 1 / -1;
+    text-align: center; font-size: 12px;
+    padding: 10px 6px; min-height: 44px; color: var(--text-dim); cursor: pointer;
+    border: 1px dashed var(--border); border-radius: 6px;
+    background: transparent; font-family: inherit;
+  }
+  .dungeon-el-btn { padding: 10px 16px; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center; }
+  .dungeon-gimmick { padding: 10px 14px; font-size: 13px; min-height: 44px; display: inline-flex; align-items: center; }
+
+  .filter-group-header { padding: 10px 8px; min-height: 44px; }
+  .filter-tags { padding: 2px 8px 6px; gap: 4px; }
+  .tag { font-size: 12px; padding: 8px 12px; min-height: 44px; display: inline-flex; align-items: center; }
+  .reset-bar { padding: 4px 8px; }
+  .btn-reset { min-height: 44px; padding: 8px 14px; font-size: 13px; }
+
+  .grid { grid-template-columns: 1fr; padding: 8px; gap: 4px; }
+  .grid.big-card-mode { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .monster-name { font-size: 12px; }
+  .monster-types { font-size: 9px; }
+  .score-value { font-size: 12px; }
+  .score-label { font-size: 7px; }
+  .monster-icon { width: 48px; height: 48px; }
+
+  .bulk-bar {
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); font-size: 12px;
+    position: fixed; bottom: 0; left: 0; right: 0; top: auto;
+    z-index: 95; border-top: 2px solid #e67e22; border-bottom: none;
+    flex-wrap: wrap; justify-content: center; gap: 6px;
+  }
+  .bulk-bar.active ~ .grid { padding-bottom: 60px; }
+  .bulk-hint { font-size: 0; }
+  .bulk-hint::before { content: "批次模式"; font-size: 12px; font-weight: 600; color: #e67e22; }
+
+  .modal { padding: 16px; }
+  .modal h2 { font-size: 16px; }
+  .modal textarea { height: 120px; font-size: 11px; }
+  .modal .btn-row { flex-wrap: wrap; }
+  .modal .btn-row .btn { flex: 1; min-width: 0; text-align: center; font-size: 12px; padding: 10px 6px; }
+
+  .detail-panel { width: 100%; max-width: 100%; border-radius: 12px 12px 0 0; max-height: 95vh; }
+  .detail-overlay.active { align-items: flex-end; }
+  .detail-handle {
+    display: block; width: 36px; height: 4px; border-radius: 2px;
+    background: var(--border); margin: 8px auto 0; flex-shrink: 0;
+  }
+  .detail-header { padding: 14px; gap: 12px; }
+  .detail-icon { width: 72px; height: 72px; border-radius: 10px; }
+  .detail-art { max-height: 200px; }
+  .detail-art-wrap::after {
+    display: none;
+  }
+  .detail-art-wrap.loaded::after {
+    display: block; content: "點擊展開"; position: absolute; bottom: 4px; right: 8px;
+    font-size: 10px; color: var(--text-dim); background: rgba(0,0,0,0.6);
+    padding: 2px 6px; border-radius: 4px; pointer-events: none;
+  }
+  .detail-art-wrap.expanded .detail-art { max-height: none; }
+  .detail-art-wrap.expanded.loaded::after { content: "點擊收起"; }
+  .detail-name { font-size: 17px; }
+  .detail-sub-info { font-size: 11px; }
+  .detail-star { font-size: 26px; top: 10px; right: 10px; }
+  .detail-body { padding: 12px 14px calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .detail-scores { gap: 8px; margin-bottom: 12px; }
+  .detail-score-box { padding: 8px 4px; }
+  .detail-score-num { font-size: 22px; }
+  .detail-score-label { font-size: 10px; }
+  .detail-info-grid { font-size: 12px; gap: 4px 8px; }
+  .detail-tags { margin-top: 8px; }
+  .detail-tag { font-size: 10px; padding: 2px 6px; }
+
+  .ability-stats { gap: 6px; margin-bottom: 8px; }
+  .ability-stat-box { padding: 6px 2px; }
+  .ability-stat-value { font-size: 15px; }
+  .ability-stat-label { font-size: 9px; }
+  .ability-section { padding: 8px 10px; margin-bottom: 8px; }
+  .awaken-section { padding: 10px; margin-top: 12px; }
+  .awaken-dungeon { padding: 4px 8px; font-size: 11px; }
+  .ability-label { font-size: 10px; }
+  .ability-name { font-size: 12px; }
+  .ability-effect { font-size: 11px; line-height: 1.5; word-break: break-word; }
+  .ability-meta { font-size: 10px; }
+  .pot-item { font-size: 11px; }
+  .pot-level { font-size: 10px; }
+
+  .team-rec-title { font-size: 13px; }
+  .team-slots { gap: 4px; }
+  .team-slot { width: 60px; }
+  .team-slot img { width: 48px; height: 48px; }
+  .team-slot-name { font-size: 8px; }
+
+  .detail-actions { gap: 6px; }
+  .detail-actions .btn { padding: 12px 8px; font-size: 14px; min-height: 44px; }
+
+  /* Card tags on mobile */
+  .card-tags { gap: 1px; margin-top: 2px; }
+  .card-tag { font-size: 9px; padding: 1px 4px; line-height: 16px; }
+
+  /* Soul & similar sections on mobile */
+  .soul-section { margin-top: 12px; }
+  .soul-title { font-size: 12px; margin-bottom: 6px; }
+  .soul-item { font-size: 11px; gap: 6px; }
+  .soul-name { font-size: 11px; }
+  .soul-effect { font-size: 10px; }
+
+  .similar-section { margin-top: 12px; }
+  .similar-title { font-size: 12px; margin-bottom: 6px; }
+
+  .status-bar { padding: 6px; font-size: 12px; }
+
+  .scroll-top { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); right: 16px; width: 44px; height: 44px; font-size: 20px; transition: bottom 0.3s, opacity 0.3s; }
+  body.bulk-active .scroll-top { bottom: 64px; }
+
+  .recent-bar { padding: 4px 8px; }
+  .recent-item { width: 44px; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .recent-item img { width: 32px; height: 32px; }
+
+  .grid.list-mode .monster-icon { width: 30px; height: 30px; }
+  .grid.list-mode .monster-card { padding: 6px 8px; min-height: 44px; }
+
+  .detail-nav {
+    position: fixed; width: 44px; height: 44px; font-size: 18px;
+    top: calc(5vh + 60px); bottom: auto; transform: none;
+  }
+  .detail-nav.prev { left: 4px; }
+  .detail-nav.next { right: 4px; }
+
+  .stats-panel { width: 100%; max-width: 100%; border-radius: 12px 12px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .stats-overlay.active { align-items: flex-end; }
+  .stats-title { font-size: 16px; }
+
+  .team-builder-panel { width: 100%; max-width: 100%; border-radius: 12px 12px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .team-builder-overlay.active { align-items: flex-end; }
+  .tb-slot { width: 60px; height: 78px; }
+  .tb-slot.filled img { width: 48px; height: 48px; }
+  .tb-search { font-size: 16px; min-height: 44px; }
+
+  .dungeon-panel { width: 100%; max-width: 100%; border-radius: 12px 12px 0 0;  padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .dungeon-overlay.active { align-items: flex-end; }
+  .update-log-panel { width: 100%; max-width: 100%; border-radius: 12px 12px 0 0;  padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .update-log-overlay.active { align-items: flex-end; }
+  .modal { width: 100%; max-width: 100%; border-radius: 12px 12px 0 0;  padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .modal-overlay.active { align-items: flex-end; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>サモンズボード 圖鑑工具</h1>
+  <div class="header-stats">
+    <span>全 <strong id="totalCount">0</strong> 角色</span>
+    <span>已持有: <span class="owned-count" id="ownedCount">0</span></span>
+    <span>顯示: <strong id="filteredCount">0</strong></span>
+  </div>
+</div>
+
+<div class="controls">
+  <input type="text" class="search-box" id="searchBox" placeholder="搜尋角色名稱或編號...">
+  <button class="search-mode-toggle" id="searchModeToggle" title="切換技能效果搜尋（支援組合：貫通 + 全體化）">技能搜尋</button>
+  <select id="filterElement">
+    <option value="">全屬性</option>
+    <option value="火">火</option>
+    <option value="水">水</option>
+    <option value="木">木</option>
+    <option value="光">光</option>
+    <option value="闇">闇</option>
+  </select>
+  <select id="filterRarity">
+    <option value="">全稀有度</option>
+    <option value="7">★7</option>
+    <option value="6">★6</option>
+    <option value="5">★5</option>
+  </select>
+  <select id="filterType1">
+    <option value="">類型1</option>
+    <option value="攻撃">攻撃</option>
+    <option value="HP">HP</option>
+    <option value="バランス">バランス</option>
+  </select>
+  <select id="filterType2">
+    <option value="">類型2</option>
+    <option value="アシスト">アシスト</option>
+    <option value="カウンター">カウンター</option>
+    <option value="スキルアタック">スキルアタック</option>
+    <option value="アタック">アタック</option>
+    <option value="ディフェンス">ディフェンス</option>
+  </select>
+  <select id="filterScore">
+    <option value="">全評分</option>
+    <option value="10">10 分</option>
+    <option value="9">9.0~9.5</option>
+    <option value="8">8.0~8.9</option>
+    <option value="7">7.0~7.9</option>
+    <option value="low">6.9 以下</option>
+  </select>
+  <select id="sortBy">
+    <option value="leader_desc">隊長評分 ↓</option>
+    <option value="sub_desc">副隊評分 ↓</option>
+    <option value="name_asc">名稱 A→Z</option>
+    <option value="sub_asc">副隊評分 ↑</option>
+    <option value="no_desc">編號 ↓</option>
+    <option value="no_asc">編號 ↑</option>
+    <option value="new_first">新角色優先</option>
+  </select>
+  <button class="btn btn-owned" id="filterOwned">僅已持有</button>
+  <button class="btn" id="filterUnowned">僅未持有</button>
+  <button class="btn" id="bulkToggle">批次勾選</button>
+  <button class="btn secondary-action" id="statsBtn">統計</button>
+  <button class="btn secondary-action" id="teamBuilderBtn">組隊</button>
+  <button class="btn secondary-action" id="dungeonAdvisorBtn">副本推薦</button>
+  <button class="btn secondary-action" id="updateLogBtn">更新日誌</button>
+  <button class="btn btn-export secondary-action" id="exportBtn">匯出/匯入</button>
+  <button class="more-toggle" id="moreToggle">更多功能 ▼</button>
+  <div class="view-toggle">
+    <button class="btn" id="viewBig" title="大卡片模式" aria-label="大卡片模式"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" fill="currentColor"/><rect x="9" y="1" width="6" height="6" fill="currentColor"/><rect x="1" y="9" width="6" height="6" fill="currentColor"/><rect x="9" y="9" width="6" height="6" fill="currentColor"/></svg></button>
+    <button class="btn active" id="viewCard" title="卡片模式" aria-label="卡片模式"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="0" y="1" width="16" height="4" rx="1" fill="currentColor"/><rect x="0" y="7" width="16" height="4" rx="1" fill="currentColor"/></svg></button>
+    <button class="btn" id="viewList" title="列表模式" aria-label="列表模式"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="0" y="2" width="16" height="2" fill="currentColor"/><rect x="0" y="7" width="16" height="2" fill="currentColor"/><rect x="0" y="12" width="16" height="2" fill="currentColor"/></svg></button>
+  </div>
+</div>
+
+<div class="filter-group" id="lsGroup">
+  <div class="filter-group-header" data-toggle="lsGroup">
+    <span class="filter-group-toggle">▼</span>
+    <span class="filter-group-title">隊長技能</span>
+    <span class="filter-group-count" id="lsCount"></span>
+  </div>
+  <div class="filter-tags" id="lsFilterRow">
+    <span class="tag" data-ls="攻擊倍率">攻擊倍率</span>
+    <span class="tag" data-ls="HP倍率">HP倍率</span>
+    <span class="tag" data-ls="傷害減輕">傷害減輕</span>
+    <span class="tag" data-ls="回復">回復</span>
+    <span class="tag" data-ls="復活">復活</span>
+    <span class="tag" data-ls="迴避">迴避</span>
+    <span class="tag" data-ls="反擊">反擊</span>
+    <span class="tag" data-ls="連鎖">連鎖</span>
+    <span class="tag" data-ls="Combo">Combo</span>
+    <span class="tag" data-ls="HP依存">HP依存</span>
+    <span class="tag" data-ls="吸收">吸收</span>
+    <span class="tag" data-ls="暈眩">暈眩</span>
+    <span class="tag" data-ls="格擋">格擋</span>
+    <span class="tag" data-ls="固定傷害">固定傷害</span>
+    <span class="tag" data-ls="AE">AE</span>
+  </div>
+</div>
+
+<div class="filter-group" id="asGroup">
+  <div class="filter-group-header" data-toggle="asGroup">
+    <span class="filter-group-toggle">▼</span>
+    <span class="filter-group-title">主動技能</span>
+    <span class="filter-group-count" id="asCount"></span>
+  </div>
+  <div class="filter-tags" id="asFilterRow">
+    <span class="tag" data-as="貫通">貫通</span>
+    <span class="tag" data-as="護盾">護盾</span>
+    <span class="tag" data-as="傷害">傷害</span>
+    <span class="tag" data-as="連鎖">連鎖</span>
+    <span class="tag" data-as="全體化">全體化</span>
+    <span class="tag" data-as="回復">回復</span>
+    <span class="tag" data-as="設置/陷阱">設置/陷阱</span>
+    <span class="tag" data-as="移動">移動</span>
+    <span class="tag" data-as="復活">復活</span>
+    <span class="tag" data-as="反擊">反擊</span>
+    <span class="tag" data-as="毒">毒</span>
+    <span class="tag" data-as="誘爆">誘爆</span>
+    <span class="tag" data-as="柵">柵</span>
+    <span class="tag" data-as="迴避">迴避</span>
+    <span class="tag" data-as="減輕">減輕</span>
+    <span class="tag" data-as="格擋">格擋</span>
+    <span class="tag" data-as="AE">AE</span>
+    <span class="tag" data-as="解除/無效">解除/無效</span>
+    <span class="tag" data-as="暈眩">暈眩</span>
+  </div>
+</div>
+
+<div class="filter-group" id="tpGroup">
+  <div class="filter-group-header" data-toggle="tpGroup">
+    <span class="filter-group-toggle">▼</span>
+    <span class="filter-group-title">TP 技能</span>
+    <span class="filter-group-count" id="tpCount"></span>
+  </div>
+  <div class="filter-tags" id="tpFilterRow">
+    <span class="tag" data-tp="全體化">全體化</span>
+    <span class="tag" data-tp="回復">回復</span>
+    <span class="tag" data-tp="傷害">傷害</span>
+    <span class="tag" data-tp="貫通">貫通</span>
+    <span class="tag" data-tp="移動">移動</span>
+    <span class="tag" data-tp="連鎖">連鎖</span>
+    <span class="tag" data-tp="AE">AE</span>
+    <span class="tag" data-tp="護盾">護盾</span>
+    <span class="tag" data-tp="設置/陷阱">設置/陷阱</span>
+    <span class="tag" data-tp="反擊">反擊</span>
+    <span class="tag" data-tp="復活">復活</span>
+    <span class="tag" data-tp="迴避">迴避</span>
+    <span class="tag" data-tp="解除/無效">解除/無效</span>
+    <span class="tag" data-tp="格擋">格擋</span>
+    <span class="tag" data-tp="減輕">減輕</span>
+    <span class="tag" data-tp="暈眩">暈眩</span>
+  </div>
+</div>
+
+<div class="filter-group" id="roleGroup">
+  <div class="filter-group-header" data-toggle="roleGroup">
+    <span class="filter-group-toggle">▼</span>
+    <span class="filter-group-title">角色定位</span>
+    <span class="filter-group-count" id="roleCount"></span>
+  </div>
+  <div class="filter-tags" id="roleFilterRow">
+    <span class="tag" data-role="連鎖"><i class="role-icon" style="background-image:url('data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22&gt;&lt;circle cx=%228%22 cy=%228%22 r=%225%22 fill=%22none%22 stroke=%22%23f4c542%22 stroke-width=%222%22/&gt;&lt;circle cx=%2216%22 cy=%2216%22 r=%225%22 fill=%22none%22 stroke=%22%23f4c542%22 stroke-width=%222%22/&gt;&lt;line x1=%2212%22 y1=%228%22 x2=%2212%22 y2=%2216%22 stroke=%22%23f4c542%22 stroke-width=%222%22/&gt;&lt;/svg&gt;')"></i>連鎖</span>
+    <span class="tag" data-role="無連鎖"><i class="role-icon" style="background-image:url('data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22&gt;&lt;circle cx=%228%22 cy=%228%22 r=%225%22 fill=%22none%22 stroke=%22%23999%22 stroke-width=%222%22/&gt;&lt;circle cx=%2216%22 cy=%2216%22 r=%225%22 fill=%22none%22 stroke=%22%23999%22 stroke-width=%222%22/&gt;&lt;line x1=%224%22 y1=%2220%22 x2=%2220%22 y2=%224%22 stroke=%22%23e44%22 stroke-width=%222.5%22/&gt;&lt;/svg&gt;')"></i>無連鎖</span>
+    <span class="tag" data-role="速攻"><i class="role-icon" style="background-image:url('data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22&gt;&lt;polygon points=%2213,2 3,14 10,14 9,22 19,10 12,10%22 fill=%22%23f4c542%22/&gt;&lt;/svg&gt;')"></i>速攻</span>
+    <span class="tag" data-role="全體"><i class="role-icon" style="background-image:url('data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22&gt;&lt;circle cx=%2212%22 cy=%2212%22 r=%229%22 fill=%22none%22 stroke=%22%23e88%22 stroke-width=%222%22/&gt;&lt;circle cx=%2212%22 cy=%2212%22 r=%225%22 fill=%22none%22 stroke=%22%23e88%22 stroke-width=%222%22/&gt;&lt;circle cx=%2212%22 cy=%2212%22 r=%221.5%22 fill=%22%23e44%22/&gt;&lt;/svg&gt;')"></i>全體化</span>
+    <span class="tag" data-role="貫通"><i class="role-icon" style="background-image:url('data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22&gt;&lt;line x1=%224%22 y1=%2212%22 x2=%2220%22 y2=%2212%22 stroke=%22%234af%22 stroke-width=%222.5%22/&gt;&lt;polygon points=%2220,12 15,8 15,16%22 fill=%22%234af%22/&gt;&lt;line x1=%2216%22 y1=%226%22 x2=%2216%22 y2=%2218%22 stroke=%22%234af%22 stroke-width=%221.5%22 stroke-dasharray=%222,2%22/&gt;&lt;/svg&gt;')"></i>貫通</span>
+    <span class="tag" data-role="破盾"><i class="role-icon" style="background-image:url('data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22&gt;&lt;path d=%22M12,3 L4,7 L4,13 C4,17.4 7.6,21 12,22 C16.4,21 20,17.4 20,13 L20,7 Z%22 fill=%22none%22 stroke=%22%23e66%22 stroke-width=%222%22/&gt;&lt;line x1=%228%22 y1=%228%22 x2=%2216%22 y2=%2216%22 stroke=%22%23e44%22 stroke-width=%222.5%22/&gt;&lt;line x1=%2216%22 y1=%228%22 x2=%228%22 y2=%2216%22 stroke=%22%23e44%22 stroke-width=%222.5%22/&gt;&lt;/svg&gt;')"></i>破盾</span>
+    <span class="tag" data-role="防貫"><i class="role-icon" style="background-image:url('data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22&gt;&lt;path d=%22M12,3 L4,7 L4,13 C4,17.4 7.6,21 12,22 C16.4,21 20,17.4 20,13 L20,7 Z%22 fill=%22none%22 stroke=%22%234af%22 stroke-width=%222%22/&gt;&lt;line x1=%226%22 y1=%2212%22 x2=%2218%22 y2=%2212%22 stroke=%22%234af%22 stroke-width=%222%22/&gt;&lt;polygon points=%2218,12 14,9 14,15%22 fill=%22%234af%22/&gt;&lt;/svg&gt;')"></i>防護貫通</span>
+    <span class="tag" data-role="格擋"><i class="role-icon" style="background-image:url('data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22&gt;&lt;path d=%22M12,3 L4,7 L4,13 C4,17.4 7.6,21 12,22 C16.4,21 20,17.4 20,13 L20,7 Z%22 fill=%22%234a5%22 stroke=%22%236c8%22 stroke-width=%222%22/&gt;&lt;text x=%2212%22 y=%2215%22 text-anchor=%22middle%22 fill=%22%23fff%22 font-size=%2210%22 font-weight=%22bold%22&gt;G&lt;/text&gt;&lt;/svg&gt;')"></i>格擋</span>
+    <span class="tag" data-role="減傷"><i class="role-icon" style="background-image:url('data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22&gt;&lt;path d=%22M12,3 L4,7 L4,13 C4,17.4 7.6,21 12,22 C16.4,21 20,17.4 20,13 L20,7 Z%22 fill=%22%2355a%22 stroke=%22%2277c%22 stroke-width=%222%22/&gt;&lt;text x=%2212%22 y=%2216%22 text-anchor=%22middle%22 fill=%22%23ddf%22 font-size=%2212%22 font-weight=%22bold%22&gt;▼&lt;/text&gt;&lt;/svg&gt;')"></i>減傷</span>
+    <span class="tag" data-role="回復"><i class="role-icon" style="background-image:url('data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22&gt;&lt;rect x=%2210%22 y=%225%22 width=%224%22 height=%2214%22 rx=%221%22 fill=%22%234c6%22/&gt;&lt;rect x=%225%22 y=%2210%22 width=%2214%22 height=%224%22 rx=%221%22 fill=%22%234c6%22/&gt;&lt;/svg&gt;')"></i>回復</span>
+    <span class="tag" data-role="復活"><i class="role-icon" style="background-image:url('data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22&gt;&lt;path d=%22M12,4 C8,4 5,7 5,11 C5,16 12,21 12,21 C12,21 19,16 19,11 C19,7 16,4 12,4 Z%22 fill=%22%23f4c542%22/&gt;&lt;path d=%22M9,11 L12,8 L15,11 L13,11 L13,15 L11,15 L11,11 Z%22 fill=%22%23fff%22/&gt;&lt;/svg&gt;')"></i>復活</span>
+    <span class="tag" data-role="設置"><i class="role-icon" style="background-image:url('data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22&gt;&lt;polygon points=%2212,4 3,20 21,20%22 fill=%22none%22 stroke=%22%23e90%22 stroke-width=%222%22/&gt;&lt;text x=%2212%22 y=%2218%22 text-anchor=%22middle%22 fill=%22%23e90%22 font-size=%2212%22 font-weight=%22bold%22&gt;!&lt;/text&gt;&lt;/svg&gt;')"></i>設置</span>
+    <span class="tag" data-role="移動"><i class="role-icon" style="background-image:url('data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22&gt;&lt;polygon points=%2212,3 8,9 16,9%22 fill=%22%234af%22/&gt;&lt;polygon points=%2212,21 8,15 16,15%22 fill=%22%234af%22/&gt;&lt;polygon points=%223,12 9,8 9,16%22 fill=%22%234af%22/&gt;&lt;polygon points=%2221,12 15,8 15,16%22 fill=%22%234af%22/&gt;&lt;/svg&gt;')"></i>移動</span>
+    <span class="tag" data-role="誘爆"><i class="role-icon" style="background-image:url('data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22&gt;&lt;circle cx=%2212%22 cy=%2213%22 r=%228%22 fill=%22%23333%22 stroke=%22%23e44%22 stroke-width=%222%22/&gt;&lt;line x1=%2214%22 y1=%225%22 x2=%2216%22 y2=%222%22 stroke=%22%23e90%22 stroke-width=%222%22/&gt;&lt;circle cx=%2217%22 cy=%222%22 r=%222%22 fill=%22%23f60%22/&gt;&lt;/svg&gt;')"></i>誘爆</span>
+  </div>
+</div>
+
+<div class="filter-group collapsed" id="tagGroup">
+  <div class="filter-group-header" data-toggle="tagGroup">
+    <span class="filter-group-toggle">▼</span>
+    <span class="filter-group-title">能力標籤</span>
+    <span class="filter-group-count" id="tagCount"></span>
+  </div>
+  <div class="filter-tags" id="tagFilterRow">
+    <span class="tag" data-tag="[有連鎖]">有連鎖</span>
+    <span class="tag" data-tag="[無連鎖]">無連鎖</span>
+    <span class="tag" data-tag="[速攻]">速攻</span>
+    <span class="tag" data-tag="全體化">全體化</span>
+    <span class="tag" data-tag="防護貫通">防護貫通</span>
+    <span class="tag" data-tag="飛行">飛行</span>
+    <span class="tag" data-tag="HP回復">HP回復</span>
+    <span class="tag" data-tag="復活">復活</span>
+    <span class="tag" data-tag="護盾破壞">護盾破壞</span>
+    <span class="tag" data-tag="反擊賦予">反擊賦予</span>
+    <span class="tag" data-tag="格擋賦予">格擋賦予</span>
+    <span class="tag" data-tag="物理迴避率提升">物理迴避</span>
+    <span class="tag" data-tag="陷阱">陷阱</span>
+    <span class="tag" data-tag="盤面移動">盤面移動</span>
+    <span class="tag" data-tag="傷害無效">傷害無效</span>
+    <span class="tag" data-tag="傷害吸收">傷害吸收</span>
+    <span class="tag" data-tag="束縛賦予">束縛</span>
+    <span class="tag" data-tag="中毒賦予">中毒</span>
+    <span class="tag" data-tag="誘爆傷害">誘爆</span>
+    <span class="tag" data-tag="區域效果">區域效果</span>
+  </div>
+</div>
+
+<div class="recent-bar" id="recentBar">
+  <span class="recent-label">最近瀏覽：</span>
+  <div id="recentItems" style="display:flex;gap:4px;overflow-x:auto"></div>
+</div>
+
+<div class="reset-bar" id="resetBar">
+  <div class="filter-summary" id="filterSummary"></div>
+  <button class="btn btn-reset" id="resetAll">清除全部篩選</button>
+</div>
+
+<div class="bulk-bar" id="bulkBar">
+  <span class="bulk-hint">批次模式：點擊角色可快速勾選/取消</span>
+  <button class="btn" id="bulkSelectAll">全選顯示中</button>
+  <button class="btn" id="bulkDeselectAll">全取消顯示中</button>
+  <button class="btn" id="bulkDone">完成</button>
+</div>
+
+<div class="grid" id="monsterGrid">
+  <div class="loading" style="grid-column:1/-1">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loadingText">載入角色資料中...</div>
+    <div class="loading-progress"><div class="loading-progress-bar" id="loadingBar"></div></div>
+  </div>
+</div>
+<div class="status-bar" id="statusBar"></div>
+
+<!-- Import/Export Modal -->
+<div class="modal-overlay" id="modal" role="dialog" aria-modal="true" aria-label="匯出匯入">
+  <div class="modal">
+    <h2>匯出/匯入持有資料</h2>
+    <p style="font-size:13px;color:var(--text-dim);margin-bottom:8px;">
+      持有資料會自動存在瀏覽器 localStorage。你也可以匯出備份或在其他裝置匯入。
+    </p>
+    <textarea id="modalData" readonly></textarea>
+    <div class="btn-row">
+      <button class="btn" id="modalCopy">複製</button>
+      <button class="btn" id="modalImport">匯入（貼上後按此）</button>
+      <button class="btn" id="modalClose">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="detail-overlay" id="detailOverlay" role="dialog" aria-modal="true" aria-label="角色詳情">
+  <button class="detail-nav prev" id="detailPrev" title="上一隻 (←)" aria-label="上一隻">‹</button>
+  <button class="detail-nav next" id="detailNext" title="下一隻 (→)" aria-label="下一隻">›</button>
+  <div class="detail-panel">
+    <div class="detail-handle"></div>
+    <div class="detail-header" id="detailHeader">
+      <img class="detail-icon" id="detailIcon" src="" alt="">
+      <div class="detail-title">
+        <div class="detail-name" id="detailName"></div>
+        <div class="detail-sub-info" id="detailSubInfo"></div>
+      </div>
+      <div class="detail-star" id="detailStar">☆</div>
+    </div>
+    <div class="detail-art-wrap" id="detailArtWrap" style="display:none">
+      <img class="detail-art" id="detailArt" src="" alt="">
+    </div>
+    <div class="detail-body">
+      <div class="detail-scores">
+        <div class="detail-score-box">
+          <div class="detail-score-label">隊長評分</div>
+          <div class="detail-score-num" id="detailLeader"></div>
+        </div>
+        <div class="detail-score-box">
+          <div class="detail-score-label">副隊評分</div>
+          <div class="detail-score-num" id="detailSubScore"></div>
+        </div>
+      </div>
+      <dl class="detail-info-grid" id="detailInfo"></dl>
+      <div class="detail-tags" id="detailTags"></div>
+      <div class="detail-abilities" id="detailAbilities"></div>
+      <div class="soul-section" id="detailSouls" style="display:none"></div>
+      <div class="similar-section" id="detailSimilar" style="display:none"></div>
+      <div class="awaken-section" id="detailAwaken" style="display:none"></div>
+      <div class="team-rec" id="teamRec" style="display:none"></div>
+      <div class="detail-actions">
+        <a class="btn btn-gw" id="detailGwLink" href="#" target="_blank">前往 GameWith</a>
+        <a class="btn btn-gw" id="detailGwLinkAwaken" href="#" target="_blank" style="display:none;background:#e67e22">覚醒 GameWith</a>
+        <button class="btn" id="detailClose">關閉</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Stats Modal -->
+<div class="stats-overlay" id="statsOverlay" role="dialog" aria-modal="true" aria-label="統計">
+  <div class="stats-panel">
+    <div class="stats-title">持有率統計</div>
+    <div id="statsContent"></div>
+    <div style="text-align:right;margin-top:12px">
+      <button class="btn" id="statsClose">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- Team Builder Modal -->
+<div class="team-builder-overlay" id="teamBuilderOverlay" role="dialog" aria-modal="true" aria-label="組隊">
+  <div class="team-builder-panel">
+    <div class="tb-title">
+      <span>隊伍編成</span>
+      <button class="btn" id="tbSave" style="font-size:12px;padding:4px 12px">儲存隊伍</button>
+    </div>
+    <div class="tb-slots" id="tbSlots">
+      <div class="tb-slot" data-idx="0"><span class="tb-slot-role">L</span><span class="tb-slot-label">隊長</span></div>
+      <div class="tb-slot" data-idx="1"><span class="tb-slot-label">隊員 1</span></div>
+      <div class="tb-slot" data-idx="2"><span class="tb-slot-label">隊員 2</span></div>
+      <div class="tb-slot" data-idx="3"><span class="tb-slot-label">隊員 3</span></div>
+    </div>
+    <input type="text" class="tb-search" id="tbSearch" placeholder="搜尋角色加入隊伍...">
+    <div class="tb-results" id="tbResults" style="display:none"></div>
+    <div class="tb-saved-list">
+      <div class="tb-saved-title">已儲存隊伍</div>
+      <div id="tbSavedTeams"></div>
+    </div>
+    <div style="text-align:right;margin-top:12px">
+      <button class="btn" id="tbClose">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- Dungeon Advisor Modal -->
+<div class="dungeon-overlay" id="dungeonOverlay" role="dialog" aria-modal="true" aria-label="副本推薦">
+  <div class="dungeon-panel">
+    <div class="dungeon-title">副本推薦</div>
+    <div class="dungeon-field">
+      <div class="dungeon-field-label">敵方屬性</div>
+      <div class="dungeon-el-group" id="dungeonElGroup">
+        <span class="dungeon-el-btn" data-el="火" style="border-color:#e74c3c">火</span>
+        <span class="dungeon-el-btn" data-el="水" style="border-color:#3498db">水</span>
+        <span class="dungeon-el-btn" data-el="木" style="border-color:#2ecc71">木</span>
+        <span class="dungeon-el-btn" data-el="光" style="border-color:#f1c40f">光</span>
+        <span class="dungeon-el-btn" data-el="闇" style="border-color:#9b59b6">闇</span>
+      </div>
+    </div>
+    <div class="dungeon-field">
+      <div class="dungeon-field-label">副本機關（複選）</div>
+      <div class="dungeon-gimmick-group" id="dungeonGimmicks">
+        <span class="dungeon-gimmick" data-gm="護盾" title="敵方具有護盾，需要破盾能力">護盾</span>
+        <span class="dungeon-gimmick" data-gm="高防" title="敵方高防禦力，需要防護貫通">高防</span>
+        <span class="dungeon-gimmick" data-gm="先制" title="敵方有先制攻擊，需要先制耐性">先制</span>
+        <span class="dungeon-gimmick" data-gm="陷阱" title="盤面有陷阱/設置物">陷阱</span>
+        <span class="dungeon-gimmick" data-gm="高HP" title="敵方HP高，需要持續火力">高HP</span>
+        <span class="dungeon-gimmick" data-gm="多體" title="多數敵人，需要全體化攻擊">多體</span>
+        <span class="dungeon-gimmick" data-gm="封技" title="敵方會封技，需要技能使用不可耐性">封技</span>
+        <span class="dungeon-gimmick" data-gm="綁定" title="敵方會綁定，需要綁定耐性">綁定</span>
+      </div>
+    </div>
+    <div id="dungeonResult"></div>
+    <div class="dungeon-actions">
+      <button class="btn" id="dungeonCalc" style="background:var(--accent);color:#000;font-weight:600">推薦隊伍</button>
+      <button class="btn" id="dungeonClose">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- Update Log Modal -->
+<div class="update-log-overlay" id="updateLogOverlay" role="dialog" aria-modal="true" aria-label="更新日誌">
+  <div class="update-log-panel">
+    <div class="update-log-title">更新日誌</div>
+    <p style="font-size:12px;color:var(--text-dim);margin-bottom:12px">最近新增或你尚未瀏覽過的角色</p>
+    <div id="updateLogContent"></div>
+    <div style="text-align:right;margin-top:12px">
+      <button class="btn" id="updateLogMarkRead">全部標為已讀</button>
+      <button class="btn" id="updateLogClose">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- Scroll to top -->
+<button class="scroll-top" id="scrollTop" title="回到頂部">↑</button>
+
+<script>
+// === State ===
+let allMonsters = [];
+let monsterMap = new Map();
+let ownedSet = new Set();
+let bulkMode = false;
+let filterOwned = "all"; // "all" | "owned" | "unowned"
+let abilityMap = new Map();
+let _searchIndex = [];
+let _teamRecCache = new Map();
+let _renderedCount = 0;
+let _currentList = [];
+let _isLoadingMore = false;
+let _lsCategories = new Map(); // monster name → Set of LS categories
+let _asCategories = new Map(); // monster name → Set of AS categories
+let _tpCategories = new Map(); // monster name → Set of TP categories
+let _activeLsFilters = new Set();
+let _activeAsFilters = new Set();
+let _activeTpFilters = new Set();
+let _activeTagFilters = new Set();
+let _activeRoleFilters = new Set();
+const _activeTypes = { filterType1: "", filterType2: "" };
+let _knownNos = new Set(); // known character nos (for update log)
+let _recentHistory = [];
+let _viewMode = "card"; // "big" | "card" | "list"
+let _currentDetailName = null;
+let _skillSearchMode = false; // false=name search, true=skill effect search
+let _skillSearchIndex = []; // built after init
+let _tbSlots = [null, null, null, null]; // team builder slots
+let _tbSelectedIdx = 0; // which slot is being filled
+let _savedTeams = []; // saved teams from localStorage
+let _skillInvertedIndex = new Map(); // keyword → Set of monster names
+const TEAMS_KEY = "sb_saved_teams";
+const MAX_RECENT = 10;
+const RECENT_KEY = "sb_recent_history";
+
+const STORAGE_KEY = "sb_owned_monsters";
+const BATCH_SIZE = 100;
+const ICON_PREFIX = "https://img.gamewith.jp/article_tools/summonsboard/gacha/";
+const URL_PREFIX = "https://gamewith.jp/summonsboard/article/show/";
+
+// Body scroll lock for modals (mobile)
+let _scrollLockY = 0;
+function lockScroll() {
+  _scrollLockY = window.scrollY;
+  document.body.classList.add("modal-open");
+  document.body.style.top = -_scrollLockY + "px";
+}
+function unlockScroll() {
+  document.body.classList.remove("modal-open");
+  document.body.style.top = "";
+  window.scrollTo(0, _scrollLockY);
+}
+
+// Pre-computed base name for related character matching (avoids 9000 regex ops per detail open)
+const _PREFIX_RE = /^覚醒|^水着|^クリスマス|^正月|^ハロウィン|^バレンタイン|^劇場版|^アニバ/;
+const _SUFFIX_RE = /\(.+\)$/;
+const _baseNameCache = new Map();
+function getBaseName(name) {
+  let b = _baseNameCache.get(name);
+  if (b === undefined) {
+    b = name.replace(/^覚醒/, "").replace(_PREFIX_RE, "").replace(_SUFFIX_RE, "").trim();
+    _baseNameCache.set(name, b);
+  }
+  return b;
+}
+
+// Role filter keyword mapping (role label → tag keywords to match)
+const ROLE_KEYWORDS = {
+  "連鎖": ["有連鎖"],
+  "無連鎖": ["無連鎖"],
+  "速攻": ["速攻"],
+  "全體": ["全體化"],
+  "貫通": ["貫通"],
+  "破盾": ["護盾破壞"],
+  "防貫": ["防護貫通"],
+  "格擋": ["格擋賦予"],
+  "減傷": ["全傷害減輕", "傷害減輕"],
+  "回復": ["回復賦予", "HP回復"],
+  "復活": ["復活"],
+  "設置": ["陷阱", "設置"],
+  "移動": ["盤面移動"],
+  "誘爆": ["誘爆"],
+};
+
+// Card tag mapping (hoisted for performance — avoid re-creation per renderCard call)
+const CARD_TAG_MAP = [
+  { keywords: ["有連鎖"], label: "連鎖", cls: "t-chain" },
+  { keywords: ["無連鎖"], label: "無連鎖", cls: "t-chain" },
+  { keywords: ["速攻"], label: "速攻", cls: "t-speed" },
+  { keywords: ["全體化"], label: "全體", cls: "t-dmg" },
+  { keywords: ["貫通"], label: "貫通", cls: "t-dmg" },
+  { keywords: ["護盾破壞"], label: "破盾", cls: "t-dmg" },
+  { keywords: ["防護貫通"], label: "防貫", cls: "t-dmg" },
+  { keywords: ["格擋賦予"], label: "格擋", cls: "t-def" },
+  { keywords: ["全傷害減輕", "傷害減輕"], label: "減傷", cls: "t-def" },
+  { keywords: ["回復賦予", "HP回復"], label: "回復", cls: "t-def" },
+  { keywords: ["復活"], label: "復活", cls: "t-def" },
+  { keywords: ["陷阱", "設置"], label: "設置", cls: "t-support" },
+  { keywords: ["盤面移動"], label: "移動", cls: "t-support" },
+  { keywords: ["誘爆"], label: "誘爆", cls: "t-support" },
+];
+
+// Soul name translation (Japanese → Chinese)
+const SOUL_TRANSLATE = {
+  "HP強化": "HP強化", "HP％強化": "HP%強化", "HP%強化": "HP%強化",
+  "攻撃力強化": "攻擊力強化", "攻撃力強化2": "攻擊力強化2", "攻撃力％強化": "攻擊力%強化",
+  "攻撃力%強化": "攻擊力%強化",
+  "獲得TPアップ": "TP獲取提升", "TP獲得アップ": "TP獲取提升",
+  "スタンダメージ増加": "暈眩傷害增加",
+  "HP依存ダメージスキル強化": "HP依存傷害技能強化",
+  "ダメージスキル強化": "傷害技能強化",
+  "固定ダメージスキル強化": "固定傷害技能強化",
+  "スキルブースト": "技能加速",
+  "反撃ダメージ増加": "反擊傷害增加",
+  "スキルダメージ軽減": "技能傷害減輕",
+  "全ダメージ軽減": "全傷害減輕",
+  "物理ダメージ軽減": "物理傷害減輕",
+  "HP回復量アップ": "HP回復量提升",
+  "チェイン追撃": "連鎖追擊",
+  "回復量アップ": "回復量提升",
+  "ブロック": "格擋",
+  "ダメージ無効": "傷害無效",
+  "攻撃力アップ": "攻擊力提升",
+  "HPアップ": "HP提升",
+  "護盾破壊": "護盾破壞",
+  "バリア破壊ダメージ": "護盾破壞傷害",
+};
+function translateSoul(name) {
+  if (SOUL_TRANSLATE[name]) return SOUL_TRANSLATE[name];
+  // Auto-translate common patterns
+  return name.replace(/ダメージ/g, "傷害").replace(/スキル/g, "技能")
+    .replace(/アップ/g, "提升").replace(/アタック/g, "攻擊")
+    .replace(/増加/g, "增加").replace(/軽減/g, "減輕")
+    .replace(/強化/g, "強化").replace(/攻撃/g, "攻擊")
+    .replace(/獲得/g, "獲取").replace(/回復/g, "回復");
+}
+
+// Soul icon mapping (from official sb.gungho.jp)
+const SOUL_BASE = "https://sb.gungho.jp/member/info/img/icon_soul/";
+const SOUL_ICONS = {
+  "攻撃力強化": "soul_kougekikyouka.gif",
+  "HP強化": "soul_hpkyouka.gif",
+  "スタンダメージ軽減": "soul_stan.gif",
+  "HP回復": "soul_hpkaifuku.gif",
+  "ダメージ軽減": "soul_damagekeigen.gif",
+  "防御力強化": "soul_bougyoryoku.gif",
+  "物理ダメージ回避率強化": "soul_kaihiritsu.gif",
+  "スキルブースト": "soul_skillboost.gif",
+  "ダメージスキル強化": "soul_damageskill.gif",
+  "反撃攻撃力強化": "soul_hangeki.gif",
+  "獲得TPアップ": "soul_tpup.gif",
+  "先制攻撃耐性": "soul_sensei.gif",
+  "スキル使用不可耐性": "soul_skillfuka.gif",
+  "バインド耐性": "soul_bind.gif",
+  "攻撃・スキル使用不可耐性": "soul_kougekiskill.jpg",
+  "毒・溶岩耐性": "soul_doku.gif",
+  "攻撃力%強化": "soul_kougekikyouka_percent.gif",
+  "物理ダメージスキル強化": "soul_buturi_damageskill.gif",
+  "コンボダメージ増加": "soul_combo_damagezoka.gif",
+  "スタンダメージ増加": "soul_stan_damagezoka.gif",
+  "HP%強化": "soul_hp_percentkyoka.gif",
+  "TP自動獲得": "soul_tp_jidokakutoku.gif",
+  "回避率強化": "soul_kaihiritsu.gif",
+};
+// Variant matching: 攻撃力強化2 → 攻撃力強化, HP依存ダメージスキル強化 → ダメージスキル強化
+const _SOUL_ICON_KEYS = Object.keys(SOUL_ICONS);
+const _soulIconCache = new Map();
+function getSoulIcon(name) {
+  if (_soulIconCache.has(name)) return _soulIconCache.get(name);
+  // Normalize full-width percent ％ → %
+  const n = name.replace(/％/g, "%");
+  let result = null;
+  if (SOUL_ICONS[n]) { result = SOUL_BASE + SOUL_ICONS[n]; }
+  else {
+    // Try removing trailing numbers/Lv
+    const base = n.replace(/[2２Ⅱ]$/, "").replace(/ ?Lv\d+$/, "").trim();
+    if (SOUL_ICONS[base]) { result = SOUL_BASE + SOUL_ICONS[base]; }
+    else {
+      // Try partial match for compound names
+      for (const k of _SOUL_ICON_KEYS) {
+        if (n.includes(k)) { result = SOUL_BASE + SOUL_ICONS[k]; break; }
+      }
+    }
+  }
+  _soulIconCache.set(name, result);
+  return result;
+}
+
+// Awakening dungeon data by element
+const AWAKEN_DATA = {
+  "火": {
+    revolt: "火焰革命石",
+    revoltJa: "ファイアレヴォルト",
+    boss: "アドラグレンド",
+    guideUrl: "https://gamewith.jp/summonsboard/article/show/87497",
+    dungeons: [
+      { area: "托特德爾貝砂丘", name: "膨脹的災禍" },
+      { area: "查瑪靈窟", name: "焰之祭壇" },
+      { area: "巴特魯特熔岩洞", name: "炎之湖" }
+    ]
+  },
+  "水": {
+    revolt: "流水革命石",
+    revoltJa: "ウォータレヴォルト",
+    boss: "エイルヴェラー",
+    guideUrl: "https://gamewith.jp/summonsboard/article/show/93122",
+    dungeons: [
+      { area: "漢布貝爾大沼", name: "深淵潛伏的大蛇" },
+      { area: "拉塔帕地下道", name: "神槍演武" },
+      { area: "普埃多瓦岩礁", name: "岩城的守護者" }
+    ]
+  },
+  "木": {
+    revolt: "綠葉革命石",
+    revoltJa: "リーフレヴォルト",
+    boss: "ベルセデリオ",
+    guideUrl: "https://gamewith.jp/summonsboard/article/show/93121",
+    dungeons: [
+      { area: "安努特隆樹海", name: "樹海的守護者" },
+      { area: "科普克山麓", name: "大樹之下" },
+      { area: "波亞濕原", name: "暴走怪物的巢穴" }
+    ]
+  },
+  "光": {
+    revolt: "光明革命石",
+    revoltJa: "ライトレヴォルト",
+    boss: "ゾンバルディエ",
+    guideUrl: "https://gamewith.jp/summonsboard/article/show/93425",
+    dungeons: [
+      { area: "洛阿拉結晶殿", name: "月光之庭" }
+    ]
+  },
+  "闇": {
+    revolt: "暗黑革命石",
+    revoltJa: "ダークレヴォルト",
+    boss: "フィアドラーク",
+    guideUrl: "https://gamewith.jp/summonsboard/article/show/93316",
+    dungeons: [
+      { area: "庫艾格溪谷", name: "昏暗深淵之牢" }
+    ]
+  }
+};
+
+// Leader skill category definitions
+const LS_RULES = [
+  { id: "攻擊倍率", test: e => /攻擊力\d/.test(e) && e.includes("倍") },
+  { id: "HP倍率", test: e => /HP\d/.test(e) && e.includes("倍") && !e.includes("HP依存") },
+  { id: "傷害減輕", test: e => e.includes("傷害") && e.includes("減輕") && !e.includes("技能傷害") },
+  { id: "回復", test: e => e.includes("回復") },
+  { id: "復活", test: e => e.includes("復活") },
+  { id: "迴避", test: e => e.includes("迴避") },
+  { id: "反擊", test: e => e.includes("反擊") || e.includes("カウンター") },
+  { id: "連鎖", test: e => e.includes("連鎖") },
+  { id: "Combo", test: e => e.includes("コンボ") },
+  { id: "HP依存", test: e => e.includes("HP依存") },
+  { id: "吸收", test: e => e.includes("吸收") },
+  { id: "暈眩", test: e => e.includes("暈眩") || e.includes("スタン") },
+  { id: "格擋", test: e => e.includes("格擋") },
+  { id: "固定傷害", test: e => e.includes("固定傷害") },
+  { id: "AE", test: e => e.includes("AE") },
+];
+
+// Shared skill matching rules (used by AS and TP)
+const SKILL_RULES = [
+  { id: "貫通", test: e => e.includes("貫通") },
+  { id: "護盾", test: e => e.includes("護盾") || e.includes("バリア") },
+  { id: "傷害", test: e => (e.includes("傷害") && (e.includes("倍") || e.includes("威力"))) },
+  { id: "連鎖", test: e => e.includes("連鎖") },
+  { id: "全體化", test: e => e.includes("全體") },
+  { id: "回復", test: e => e.includes("回復") },
+  { id: "設置/陷阱", test: e => e.includes("設置") || e.includes("トラップ") },
+  { id: "移動", test: e => e.includes("移動") },
+  { id: "復活", test: e => e.includes("復活") },
+  { id: "反擊", test: e => e.includes("反擊") || e.includes("カウンター") },
+  { id: "毒", test: e => e.includes("毒") },
+  { id: "誘爆", test: e => e.includes("誘爆") },
+  { id: "柵", test: e => e.includes("柵") },
+  { id: "迴避", test: e => e.includes("迴避") },
+  { id: "減輕", test: e => e.includes("減輕") },
+  { id: "格擋", test: e => e.includes("格擋") },
+  { id: "AE", test: e => e.includes("AE") },
+  { id: "解除/無效", test: e => e.includes("解除") || e.includes("無效") },
+  { id: "暈眩", test: e => e.includes("暈眩") || e.includes("スタン") },
+  { id: "提升/強化", test: e => e.includes("提升") || e.includes("強化") },
+];
+
+// Active skill uses same rules as shared skill rules
+const AS_RULES = SKILL_RULES;
+
+function classifyEffect(effect, rules) {
+  const cats = new Set();
+  for (const rule of rules) {
+    if (rule.test(effect)) cats.add(rule.id);
+  }
+  return cats.size > 0 ? cats : null;
+}
+
+function buildLsCategories() {
+  _lsCategories.clear();
+  _asCategories.clear();
+  _tpCategories.clear();
+  for (const m of allMonsters) {
+    const abKey = String(m.no || m.name);
+    const ab = abilityMap.get(abKey);
+    if (!ab) continue;
+    if (ab.leader_skill && ab.leader_skill.effect) {
+      const cats = classifyEffect(ab.leader_skill.effect, LS_RULES);
+      if (cats) _lsCategories.set(m.name, cats);
+    }
+    if (ab.active_skill && ab.active_skill.effect) {
+      const cats = classifyEffect(ab.active_skill.effect, AS_RULES);
+      if (cats) _asCategories.set(m.name, cats);
+    }
+    if (ab.tp_skill && ab.tp_skill.effect) {
+      const cats = classifyEffect(ab.tp_skill.effect, SKILL_RULES);
+      if (cats) _tpCategories.set(m.name, cats);
+    }
+  }
+}
+
+// Expand compact monster entry to full format
+function expandMonster(c) {
+  return {
+    name: c.n,
+    no: c.o || 0,
+    element: c.e || "",
+    rarity: c.r || 0,
+    type1: c.t1 || "",
+    type2: c.t2 || "",
+    leader_score: c.ls || 0,
+    sub_score: c.ss || 0,
+    icon: c.i ? (c.i.startsWith("http") ? c.i : ICON_PREFIX + c.i) : "",
+    url: c.u ? (c.u.startsWith("http") ? c.u : URL_PREFIX + c.u) : "",
+    tags: c.g || []
+  };
+}
+
+// Expand compact skill entry (n=name, e=effect, u=turn, c=tp_cost)
+function expandSkill(s) {
+  if (!s) return null;
+  const r = {};
+  if (s.n !== undefined) r.name = s.n;
+  else if (s.name !== undefined) r.name = s.name;
+  if (s.e !== undefined) r.effect = s.e;
+  else if (s.effect !== undefined) r.effect = s.effect;
+  if (s.u !== undefined) r.turn = s.u;
+  else if (s.turn !== undefined) r.turn = s.turn;
+  if (s.c !== undefined) r.tp_cost = s.c;
+  else if (s.tp_cost !== undefined) r.tp_cost = s.tp_cost;
+  // Return null if no meaningful data was extracted (avoid empty truthy objects)
+  if (!r.name && !r.effect) return null;
+  return r;
+}
+
+// Expand compact ability entry
+function expandAbility(c) {
+  return {
+    hp: c.h || 0,
+    atk: c.a || 0,
+    soul_slots: c.s || 0,
+    leader_skill: expandSkill(c.l),
+    active_skill: expandSkill(c.k),
+    tp_skill: expandSkill(c.t),
+    potentials: c.p || null,
+    abilities: c.b || null,
+    obtain: c.o || null,
+    recommended_souls: c.rs || null
+  };
+}
+
+// === Merge awakened pairs (覚醒前 + 覚醒後 → single card) ===
+function mergeAwakenedPairs() {
+  const byName = new Map(allMonsters.map(m => [m.name, m]));
+  const toRemove = new Set();
+  for (const m of allMonsters) {
+    if (!m.name.startsWith("覚醒")) continue;
+    const baseName = m.name.slice(2); // remove "覚醒"
+    const base = byName.get(baseName);
+    if (!base) continue; // no matching base → keep as standalone
+    // Attach awakened data to base monster
+    base._awakened = {
+      name: m.name,
+      no: m.no,
+      element: m.element,
+      rarity: m.rarity,
+      type1: m.type1,
+      type2: m.type2,
+      leader_score: m.leader_score,
+      sub_score: m.sub_score,
+      icon: m.icon,
+      url: m.url,
+      tags: m.tags
+    };
+    // Transfer owned status: if user owned 覚醒 version, transfer to base
+    if (ownedSet.has(m.name) && !ownedSet.has(base.name)) {
+      ownedSet.add(base.name);
+      ownedSet.delete(m.name);
+    }
+    toRemove.add(m.name);
+  }
+  if (toRemove.size > 0) {
+    allMonsters = allMonsters.filter(m => !toRemove.has(m.name));
+  }
+}
+
+// === Load data via fetch (parallel) ===
+async function init() {
+  const bar = document.getElementById("loadingBar");
+  const text = document.getElementById("loadingText");
+
+  try {
+    text.textContent = "載入資料...";
+    bar.style.width = "10%";
+
+    // Parallel fetch both files (with offline cache fallback)
+    let mData, aData;
+    try {
+      const [mRes, aRes] = await Promise.all([
+        fetch("monsters.min.json"),
+        fetch("abilities.min.json")
+      ]);
+
+      bar.style.width = "50%";
+      text.textContent = "解析資料...";
+
+      if (!mRes.ok) throw new Error("無法載入 monsters.min.json");
+      if (!aRes.ok) console.warn("abilities.min.json 載入失敗 (HTTP " + aRes.status + ")，技能資料將不可用");
+      [mData, aData] = await Promise.all([
+        mRes.json(),
+        aRes.ok ? aRes.json() : null
+      ]);
+
+      // Cache for offline use (localStorage persists across sessions, unlike sessionStorage)
+      try {
+        localStorage.setItem("sb_cache_monsters", JSON.stringify(mData));
+        if (aData) localStorage.setItem("sb_cache_abilities", JSON.stringify(aData));
+      } catch {}
+    } catch (fetchErr) {
+      // Try offline cache
+      text.textContent = "離線模式：使用快取資料...";
+      const cachedM = localStorage.getItem("sb_cache_monsters");
+      const cachedA = localStorage.getItem("sb_cache_abilities");
+      if (cachedM) {
+        mData = JSON.parse(cachedM);
+        aData = cachedA ? JSON.parse(cachedA) : null;
+      } else {
+        throw fetchErr;
+      }
+    }
+
+    bar.style.width = "70%";
+    text.textContent = "建立索引...";
+
+    // Expand compact monsters
+    allMonsters = mData.map(expandMonster);
+
+    // Merge 覚醒 (awakened) pairs: attach awakened data to base, remove awakened entry
+    mergeAwakenedPairs();
+
+    monsterMap = new Map(allMonsters.map(m => [m.name, m]));
+    _searchIndex = [];
+    for (const m of allMonsters) {
+      _searchIndex.push({ nameLower: m.name.toLowerCase(), noStr: m.no ? String(m.no) : "", m });
+      // Index awakened name so searching "覚醒X" still finds base X
+      if (m._awakened) {
+        _searchIndex.push({ nameLower: m._awakened.name.toLowerCase(), noStr: String(m._awakened.no || ""), m });
+      }
+    }
+
+    // Expand compact abilities
+    if (aData) {
+      for (const [key, val] of Object.entries(aData)) {
+        abilityMap.set(key, expandAbility(val));
+      }
+    }
+
+    bar.style.width = "85%";
+
+    document.getElementById("totalCount").textContent = allMonsters.length;
+
+    // Load owned data
+    loadOwned();
+    await autoLoadOwned();
+
+    // Build skill categories and search index
+    buildLsCategories();
+    buildSkillSearchIndex();
+    buildTagRoleCounts();
+
+    // Update log: detect new characters, then save all as known
+    updateNewBadge();
+    if (_knownNos.size === 0) {
+      // First visit: mark all current monsters as known (no false "NEW" flood)
+      for (const m of allMonsters) { if (m.no) _knownNos.add(m.no); }
+      saveKnownNos();
+    }
+
+    bar.style.width = "100%";
+    text.textContent = "完成！";
+
+    // Update filter dropdown counts
+    updateFilterCounts();
+
+    // Mobile: default collapse filter groups
+    if (window.innerWidth <= 600) {
+      ["lsGroup", "asGroup", "tpGroup", "roleGroup"].forEach(id => {
+        document.getElementById(id).classList.add("collapsed");
+      });
+    }
+
+    // Restore saved view mode before first render
+    const savedViewMode = localStorage.getItem("sb_view_mode");
+    if (savedViewMode && ["big", "card", "list"].includes(savedViewMode)) {
+      setViewMode(savedViewMode, true);
+    }
+
+    // Render
+    requestAnimationFrame(() => {
+      renderGrid();
+      updateTagCounts();
+      renderRecent();
+
+      // Open character from URL hash
+      const hash = location.hash;
+      if (hash.startsWith("#detail=")) {
+        let name = decodeURIComponent(hash.slice(8));
+        // Resolve awakened name → base name
+        if (!monsterMap.has(name) && name.startsWith("覚醒")) {
+          const base = monsterMap.get(name.slice(2));
+          if (base && base._awakened) name = base.name;
+        }
+        if (monsterMap.has(name)) showDetail(name);
+      }
+    });
+
+  } catch (e) {
+    text.textContent = "載入失敗：" + e.message;
+    bar.style.width = "0%";
+  }
+}
+
+// === Owned persistence ===
+function loadOwned() {
+  try {
+    const data = localStorage.getItem(STORAGE_KEY);
+    if (data) ownedSet = new Set(JSON.parse(data));
+  } catch {}
+  updateOwnedCount();
+}
+
+function saveOwned() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify([...ownedSet]));
+  updateOwnedCount();
+}
+
+function updateOwnedCount() {
+  document.getElementById("ownedCount").textContent = ownedSet.size;
+}
+
+function toggleOwned(name) {
+  if (ownedSet.has(name)) ownedSet.delete(name);
+  else ownedSet.add(name);
+  _teamRecCache.clear();
+  invalidateCardCache(name);
+  saveOwned();
+}
+
+// === Filtering & Sorting ===
+function getFiltered() {
+  const search = document.getElementById("searchBox").value.trim().toLowerCase();
+  const element = document.getElementById("filterElement").value;
+  const rarity = document.getElementById("filterRarity").value;
+  const type1 = _activeTypes.filterType1;
+  const type2 = _activeTypes.filterType2;
+  const scoreFilter = document.getElementById("filterScore").value;
+  const sortBy = document.getElementById("sortBy").value;
+
+  let list;
+  if (search && _skillSearchMode) {
+    const matchNames = searchSkillEffects(search);
+    list = allMonsters.filter(m => matchNames.has(m.name));
+  } else if (search) {
+    const seen = new Set();
+    list = _searchIndex.filter(idx => idx.nameLower.includes(search) || idx.noStr.includes(search)).filter(idx => { if (seen.has(idx.m)) return false; seen.add(idx.m); return true; }).map(idx => idx.m);
+  } else {
+    list = allMonsters;
+  }
+
+  list = list.filter(m => {
+    if (element && m.element !== element) return false;
+    if (rarity && m.rarity !== parseInt(rarity)) return false;
+    if (type1 && m.type1 !== type1) return false;
+    if (type2 && m.type2 !== type2) return false;
+    if (scoreFilter) {
+      const s = m.sub_score;
+      if (scoreFilter === "10" && s < 10) return false;
+      if (scoreFilter === "9" && (s < 9 || s >= 10)) return false;
+      if (scoreFilter === "8" && (s < 8 || s >= 9)) return false;
+      if (scoreFilter === "7" && (s < 7 || s >= 8)) return false;
+      if (scoreFilter === "low" && s >= 7) return false;
+    }
+    if (filterOwned === "owned" && !ownedSet.has(m.name)) return false;
+    if (filterOwned === "unowned" && ownedSet.has(m.name)) return false;
+    // Leader skill category filter
+    if (_activeLsFilters.size > 0) {
+      const cats = _lsCategories.get(m.name);
+      if (!cats) return false;
+      for (const f of _activeLsFilters) {
+        if (!cats.has(f)) return false;
+      }
+    }
+    // Active skill category filter
+    if (_activeAsFilters.size > 0) {
+      const cats = _asCategories.get(m.name);
+      if (!cats) return false;
+      for (const f of _activeAsFilters) {
+        if (!cats.has(f)) return false;
+      }
+    }
+    // TP skill category filter
+    if (_activeTpFilters.size > 0) {
+      const cats = _tpCategories.get(m.name);
+      if (!cats) return false;
+      for (const f of _activeTpFilters) {
+        if (!cats.has(f)) return false;
+      }
+    }
+    // Tag filter (from monster tags)
+    if (_activeTagFilters.size > 0) {
+      if (!m.tags) return false;
+      for (const f of _activeTagFilters) {
+        if (!m.tags.includes(f)) return false;
+      }
+    }
+    // Role filter (from card tag categories)
+    if (_activeRoleFilters.size > 0) {
+      if (!m.tags) return false;
+      for (const role of _activeRoleFilters) {
+        const kws = ROLE_KEYWORDS[role];
+        if (!kws) return false;
+        if (!m.tags.some(t => kws.some(k => t.includes(k)))) return false;
+      }
+    }
+    return true;
+  });
+
+  // Sort
+  switch (sortBy) {
+    case "sub_desc": list.sort((a, b) => b.sub_score - a.sub_score); break;
+    case "sub_asc": list.sort((a, b) => a.sub_score - b.sub_score); break;
+    case "leader_desc": list.sort((a, b) => b.leader_score - a.leader_score); break;
+    case "name_asc": list.sort((a, b) => a.name.localeCompare(b.name, "ja")); break;
+    case "no_desc": list.sort((a, b) => (b.no || 0) - (a.no || 0)); break;
+    case "no_asc": list.sort((a, b) => (a.no || 0) - (b.no || 0)); break;
+    case "new_first": list.sort((a, b) => {
+      const aNew = isNewMonster(a) ? 1 : 0;
+      const bNew = isNewMonster(b) ? 1 : 0;
+      if (bNew !== aNew) return bNew - aNew;
+      return (b.no || 0) - (a.no || 0);
+    }); break;
+  }
+
+  return list;
+}
+
+// === Render ===
+function scoreClass(s) {
+  if (s >= 9) return "high";
+  if (s >= 7) return "mid";
+  return "low";
+}
+
+function typeClass(t) {
+  if (t === "攻撃") return "type-atk";
+  if (t === "HP") return "type-hp";
+  if (t === "バランス") return "type-bal";
+  return "";
+}
+
+function elClass(e) {
+  const map = {"火":"el-fire","水":"el-water","木":"el-wood","光":"el-light","闇":"el-dark"};
+  return map[e] || "";
+}
+
+// === Hoisted shared constants & helpers ===
+const ROLE_COLORS = {"攻":"#e55","輔":"#4af","防":"#4c6","援":"#f90","泛":"#999","L":"#f1c40f"};
+const EL_CSS_NAME = {"火":"fire","水":"water","木":"wood","光":"light","闇":"dark"};
+
+function hasTags(m, keywords) {
+  if (!m.tags) return false;
+  return m.tags.some(t => keywords.some(k => t.includes(k)));
+}
+function hasChain(m) { return hasTags(m, ["有連鎖"]); }
+function hasSpeed(m) { return hasTags(m, ["速攻"]); }
+function hasAoe(m) { return hasTags(m, ["全體化"]); }
+function hasDmg(m) { return hasTags(m, ["傷害", "攻擊", "貫通", "殺手"]); }
+function hasBuff(m) { return hasTags(m, ["提升", "強化"]); }
+function hasDef(m) { return hasTags(m, ["減輕", "護盾", "格擋", "回復"]); }
+function hasSupport(m) { return hasTags(m, ["柵", "設置", "移動", "誘爆"]); }
+
+function getRoles(m) {
+  const roles = [];
+  if (hasDmg(m)) roles.push("攻");
+  if (hasBuff(m)) roles.push("輔");
+  if (hasDef(m)) roles.push("防");
+  if (hasSupport(m)) roles.push("援");
+  return roles.length ? roles : ["泛"];
+}
+
+function renderTeamSlot(m, roleLabel, opts) {
+  const owned = ownedSet.has(m.name);
+  const isLeader = roleLabel === "L";
+  const cls = "team-slot" + (isLeader ? " is-leader" : "") + (owned ? " is-owned" : "");
+  const elCss = m.element ? EL_CSS_NAME[m.element] || "dark" : "";
+  const elBadge = m.element
+    ? '<span class="team-slot-badge ' + elClass(m.element) + '" style="background:var(--el-' + elCss + ');color:' + (m.element === "光" ? "#000" : "#fff") + '">' + m.element + '</span>'
+    : "";
+  const roleColor = ROLE_COLORS[roleLabel] || "rgba(0,0,0,0.7)";
+  const roleTextColor = roleLabel === "L" ? "#000" : "#fff";
+  const roleBadge = '<span class="team-slot-role" style="background:' + roleColor + ';color:' + roleTextColor + '">' + roleLabel + '</span>';
+  const extraAttr = opts && opts.dgClick ? ' data-dg-click="1"' : '';
+  const noHtml = (!opts || opts.showNo !== false) && m.no ? '<div class="team-slot-score">No.' + m.no + '</div>' : '';
+  return '<div class="' + cls + '" data-name="' + escAttr(m.name) + '"' + extraAttr + '>' +
+    (m.icon ? '<img src="' + m.icon + '" alt="' + escAttr(m.name) + '" loading="lazy">' : '<div style="width:56px;height:56px;background:var(--bg);border-radius:8px"></div>') +
+    elBadge + roleBadge + noHtml +
+    '<div class="team-slot-name">' + escHtml(m.name) + '</div>' +
+    '<div class="team-slot-score">S:' + m.sub_score + '</div>' +
+    '</div>';
+}
+
+// Generic modal close helper
+function makeModalCloseable(overlayId, closeId) {
+  const overlay = document.getElementById(overlayId);
+  const closeBtn = document.getElementById(closeId);
+  if (closeBtn) closeBtn.addEventListener("click", () => { overlay.classList.remove("active"); unlockScroll(); });
+  if (overlay) overlay.addEventListener("click", e => { if (e.target === e.currentTarget) { overlay.classList.remove("active"); unlockScroll(); } });
+}
+
+function getArtUrl(m) {
+  // Large art: remove i_ prefix from icon filename
+  if (!m.icon) return "";
+  const url = m.icon;
+  const idx = url.lastIndexOf("/i_");
+  if (idx >= 0) return url.substring(0, idx + 1) + url.substring(idx + 3);
+  return url; // fallback to icon
+}
+
+function renderCard(m) {
+  const isOwned = ownedSet.has(m.name);
+  const elBadge = m.element ? `<span class="el-badge ${elClass(m.element)}">${m.element}</span>` : "";
+  const rarityHtml = m.rarity ? `<span class="rarity">★${m.rarity}</span>` : "";
+
+  const abKey = String(m.no || m.name);
+  const abData = abilityMap.get(abKey);
+  let extraHtml = "";
+  if (abData && abData.obtain) {
+    const obt = abData.obtain.replace("レアガチャ","轉蛋").replace("フェス限","Fes限").replace("コラボ","聯動").replace("降臨","降臨").replace("ドロップ","掉落").replace("交換","交換").replace("イベント","活動");
+    extraHtml = `<span class="card-obtain">${obt.slice(0,10)}</span>`;
+  } else if (!abData || (!abData.leader_skill && !abData.active_skill)) {
+    extraHtml = '<span class="card-nodata">資料不完整</span>';
+  }
+
+  let tagsHtml = "";
+  if (m.tags && m.tags.length > 0) {
+    const cardTags = [];
+    for (const rule of CARD_TAG_MAP) {
+      if (cardTags.length >= 3) break;
+      if (m.tags.some(t => rule.keywords.some(k => t.includes(k)))) cardTags.push(rule);
+    }
+    if (cardTags.length > 0) {
+      tagsHtml = `<div class="card-tags">${cardTags.map(t => `<span class="card-tag ${t.cls}">${t.label}</span>`).join("")}</div>`;
+    }
+  }
+
+  const newBadge = isNewMonster(m) ? '<span class="card-new">NEW</span>' : '';
+  const awakenBadge = m._awakened ? '<span class="card-awaken">覚醒</span>' : '';
+  const artUrl = getArtUrl(m);
+  const artSrc = artUrl || m.icon || '';
+  const eName = escAttr(m.name);
+  const artFb = (artUrl && m.icon) ? ` data-fallback="${escAttr(m.icon)}"` : '';
+
+  // Awakened scores row (shown below normal scores)
+  let awakenScoresHtml = '';
+  if (m._awakened) {
+    const aw = m._awakened;
+    awakenScoresHtml = `<div class="awaken-scores"><div class="score-badge"><div class="score-label">覚醒L</div><div class="score-value ${scoreClass(aw.leader_score)}">${aw.leader_score}</div></div><div class="score-badge"><div class="score-label">覚醒S</div><div class="score-value ${scoreClass(aw.sub_score)}">${aw.sub_score}</div></div></div>`;
+  }
+
+  return `<div class="monster-card${isOwned ? " owned" : ""}" data-name="${eName}">${artSrc ? `<div class="card-art-wrap"><img class="card-art-img" src="${artSrc}" alt="" loading="lazy" onload="this.classList.add('loaded')"${artFb}></div>` : ''}<div class="card-star" data-star="${eName}">${isOwned ? "★" : "☆"}</div>${newBadge}${awakenBadge}${m.icon ? `<img class="monster-icon" src="${m.icon}" alt="${eName}" loading="lazy">` : ''}<div class="monster-info"><div class="monster-name">${escHtml(m.name)}</div><div class="monster-types">${rarityHtml} ${elBadge} <span class="type-badge ${typeClass(m.type1)}">${m.type1}</span> / ${m.type2} ${extraHtml}</div>${tagsHtml}</div><div class="monster-scores"><div class="score-badge"><div class="score-label">隊長</div><div class="score-value ${scoreClass(m.leader_score)}">${m.leader_score}</div></div><div class="score-badge"><div class="score-label">副隊</div><div class="score-value ${scoreClass(m.sub_score)}">${m.sub_score}</div></div></div>${awakenScoresHtml}</div>`;
+}
+
+// Card HTML cache (keyed by name + owned state)
+const _cardHtmlCache = new Map();
+function getCachedCard(m) {
+  const key = m.name + (ownedSet.has(m.name) ? "_1" : "_0") + (isNewMonster(m) ? "_n" : "");
+  let html = _cardHtmlCache.get(key);
+  if (!html) {
+    html = renderCard(m);
+    _cardHtmlCache.set(key, html);
+  }
+  return html;
+}
+function invalidateCardCache(name) {
+  _cardHtmlCache.delete(name + "_0");
+  _cardHtmlCache.delete(name + "_1");
+  _cardHtmlCache.delete(name + "_0_n");
+  _cardHtmlCache.delete(name + "_1_n");
+}
+
+function renderGrid() {
+  _currentList = getFiltered();
+  _renderedCount = 0;
+  const grid = document.getElementById("monsterGrid");
+
+  document.getElementById("filteredCount").textContent = _currentList.length;
+
+  // Render first batch using DocumentFragment + cache
+  const batch = _currentList.slice(0, BATCH_SIZE);
+  const fragment = document.createDocumentFragment();
+  const temp = document.createElement("div");
+  for (let i = 0; i < batch.length; i++) {
+    temp.innerHTML = getCachedCard(batch[i]);
+    fragment.appendChild(temp.firstElementChild);
+  }
+  if (grid.children.length > 0) {
+    const prevHeight = grid.offsetHeight;
+    grid.style.minHeight = prevHeight + "px";
+    grid.replaceChildren(fragment);
+    requestAnimationFrame(() => { grid.style.minHeight = ""; });
+  } else {
+    grid.appendChild(fragment);
+  }
+  _renderedCount = batch.length;
+
+  if (_currentList.length === 0) {
+    const emptyHint = _skillSearchMode && document.getElementById("searchBox").value.trim()
+      ? '目前為技能搜尋模式，可用「+」組合多條件（如：貫通 + 全體化）'
+      : '試試調整篩選條件或清除篩選';
+    grid.innerHTML = '<div class="empty-state"><div class="empty-state-icon">( ´_ゝ`)</div><div class="empty-state-text">沒有符合條件的角色</div><div class="empty-state-hint">' + emptyHint + '</div></div>';
+  }
+
+  document.getElementById("statusBar").textContent =
+    _currentList.length === 0 ? "" :
+    _renderedCount < _currentList.length ? "往下捲動載入更多..." : "";
+}
+
+function loadMore() {
+  if (_isLoadingMore || _renderedCount >= _currentList.length) return;
+  _isLoadingMore = true;
+
+  const grid = document.getElementById("monsterGrid");
+  const end = Math.min(_renderedCount + BATCH_SIZE, _currentList.length);
+  const fragment = document.createDocumentFragment();
+  const temp = document.createElement("div");
+
+  for (let i = _renderedCount; i < end; i++) {
+    temp.innerHTML = getCachedCard(_currentList[i]);
+    fragment.appendChild(temp.firstElementChild);
+  }
+
+  grid.appendChild(fragment);
+  _renderedCount = end;
+
+  document.getElementById("statusBar").textContent =
+    _renderedCount < _currentList.length ? "往下捲動載入更多..." : "";
+
+  _isLoadingMore = false;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function escAttr(s) {
+  return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+
+// === Infinite scroll ===
+const scrollObserver = new IntersectionObserver(entries => {
+  if (entries[0].isIntersecting) loadMore();
+}, { rootMargin: "400px" });
+
+// Observe the status bar as scroll sentinel
+scrollObserver.observe(document.getElementById("statusBar"));
+
+// === Scroll to top ===
+const scrollTopBtn = document.getElementById("scrollTop");
+window.addEventListener("scroll", () => {
+  scrollTopBtn.classList.toggle("visible", window.scrollY > 400);
+}, { passive: true });
+scrollTopBtn.addEventListener("click", () => {
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+// === Events ===
+// Delegated art fallback handler
+document.getElementById("monsterGrid").addEventListener("error", e => {
+  if (e.target.matches(".card-art-img") && e.target.dataset.fallback) {
+    e.target.src = e.target.dataset.fallback;
+    e.target.removeAttribute("data-fallback");
+  }
+}, true);
+
+document.getElementById("monsterGrid").addEventListener("click", e => {
+  const star = e.target.closest(".card-star");
+  if (star) {
+    e.stopPropagation();
+    const name = star.dataset.star;
+    toggleOwned(name);
+    const card = star.closest(".monster-card");
+    card.classList.toggle("owned");
+    star.textContent = ownedSet.has(name) ? "★" : "☆";
+    return;
+  }
+  const card = e.target.closest(".monster-card");
+  if (!card) return;
+  if (card.dataset.longPressed) { delete card.dataset.longPressed; return; }
+  if (bulkMode) {
+    const name = card.dataset.name;
+    toggleOwned(name);
+    const isOwned = ownedSet.has(name);
+    card.classList.toggle("owned", isOwned);
+    const cs = card.querySelector(".card-star");
+    if (cs) cs.textContent = isOwned ? "★" : "☆";
+    return;
+  }
+  showDetail(card.dataset.name);
+});
+
+// Right-click quick toggle owned
+document.getElementById("monsterGrid").addEventListener("contextmenu", e => {
+  const card = e.target.closest(".monster-card");
+  if (!card) return;
+  e.preventDefault();
+  const name = card.dataset.name;
+  toggleOwned(name);
+  const isOwned = ownedSet.has(name);
+  card.classList.toggle("owned", isOwned);
+  const star = card.querySelector(".card-star");
+  if (star) star.textContent = isOwned ? "★" : "☆";
+});
+
+// Mobile long-press quick toggle owned
+let _longPressTimer = null;
+document.getElementById("monsterGrid").addEventListener("touchstart", e => {
+  const card = e.target.closest(".monster-card");
+  if (!card || e.target.closest(".card-star")) return;
+  // Visual feedback: subtle scale after 200ms to hint long-press is registering
+  const feedbackTimer = setTimeout(() => {
+    card.style.transform = "scale(0.96)";
+    card.style.transition = "transform 0.15s";
+  }, 200);
+  _longPressTimer = setTimeout(() => {
+    _longPressTimer = null;
+    card.style.transform = "";
+    card.style.transition = "";
+    const name = card.dataset.name;
+    toggleOwned(name);
+    const isOwned = ownedSet.has(name);
+    card.classList.toggle("owned", isOwned);
+    const star = card.querySelector(".card-star");
+    if (star) star.textContent = isOwned ? "★" : "☆";
+    // Brief pulse to confirm action
+    card.style.transform = "scale(1.02)";
+    card.style.transition = "transform 0.15s";
+    setTimeout(() => { card.style.transform = ""; card.style.transition = ""; }, 150);
+    // Haptic feedback if available
+    if (navigator.vibrate) navigator.vibrate(30);
+    // Prevent click after long press
+    card.dataset.longPressed = "1";
+  }, 500);
+  card._feedbackTimer = feedbackTimer;
+}, { passive: true });
+document.getElementById("monsterGrid").addEventListener("touchend", e => {
+  if (_longPressTimer) { clearTimeout(_longPressTimer); _longPressTimer = null; }
+  const card = e.target.closest(".monster-card");
+  if (card) { clearTimeout(card._feedbackTimer); card.style.transform = ""; card.style.transition = ""; }
+}, { passive: true });
+document.getElementById("monsterGrid").addEventListener("touchmove", e => {
+  if (_longPressTimer) { clearTimeout(_longPressTimer); _longPressTimer = null; }
+  const card = e.target.closest(".monster-card");
+  if (card) { clearTimeout(card._feedbackTimer); card.style.transform = ""; card.style.transition = ""; }
+}, { passive: true });
+
+function showDetail(name) {
+  const m = monsterMap.get(name);
+  if (!m) return;
+  _currentDetailName = name;
+  _currentDetailIdx = _currentList.findIndex(m => m.name === name);
+  addToRecent(name);
+  // Auto-mark as viewed for update log
+  if (m.no && _knownNos.size > 0 && !_knownNos.has(m.no)) {
+    _knownNos.add(m.no);
+    saveKnownNos();
+    invalidateCardCache(name);
+    updateNewBadge();
+  }
+  const isOwned = ownedSet.has(name);
+
+  document.getElementById("detailHeader").classList.toggle("owned", isOwned);
+  document.getElementById("detailIcon").src = m.icon || "";
+  document.getElementById("detailName").textContent = m.name;
+
+  // Large character art
+  const artUrl = getArtUrl(m);
+  const artWrap = document.getElementById("detailArtWrap");
+  if (artUrl) {
+    const artImg = document.getElementById("detailArt");
+    artWrap.classList.remove("loaded", "expanded");
+    artImg.classList.remove("loaded");
+    artImg.src = "";
+    artImg.src = artUrl;
+    artImg.onload = function() { artWrap.classList.add("loaded"); artImg.classList.add("loaded"); };
+    artImg.onerror = function() { this.onerror = null; artWrap.style.display = "none"; };
+    artWrap.style.display = "";
+  } else {
+    artWrap.style.display = "none";
+  }
+
+  const noText = m.no ? "No." + m.no : "";
+  const elText = m.element ? m.element + "屬性" : "";
+  const rarText = m.rarity ? "★" + m.rarity : "";
+  document.getElementById("detailSubInfo").textContent = [noText, elText, rarText].filter(Boolean).join(" / ");
+
+  const star = document.getElementById("detailStar");
+  star.textContent = isOwned ? "★" : "☆";
+  star.classList.toggle("owned", isOwned);
+  star.dataset.name = name;
+
+  const ls = document.getElementById("detailLeader");
+  ls.textContent = m.leader_score;
+  ls.className = "detail-score-num " + scoreClass(m.leader_score);
+
+  const ss = document.getElementById("detailSubScore");
+  ss.textContent = m.sub_score;
+  ss.className = "detail-score-num " + scoreClass(m.sub_score);
+
+  const abKey2 = String(m.no || m.name);
+  const ab2 = abilityMap.get(abKey2);
+  const obtainText = ab2 && ab2.obtain ? ab2.obtain : null;
+
+  let infoHtml =
+    (m.no ? '<dt>編號</dt><dd>No.' + m.no + '</dd>' : '') +
+    (obtainText ? '<dt>取得方法</dt><dd>' + escHtml(obtainText) + '</dd>' : '') +
+    '<dt>類型1</dt><dd><span class="type-badge ' + typeClass(m.type1) + '">' + m.type1 + '</span></dd>' +
+    '<dt>類型2</dt><dd>' + (m.type2 || "無") + '</dd>' +
+    '<dt>屬性</dt><dd>' + (m.element ? '<span class="el-badge ' + elClass(m.element) + '">' + m.element + '</span>' : "—") + '</dd>' +
+    '<dt>稀有度</dt><dd>' + (m.rarity ? "★".repeat(Math.min(m.rarity, 7)) : "—") + '</dd>' +
+    '<dt>狀態</dt><dd style="color:' + (isOwned ? 'var(--owned-border)' : 'var(--text-dim)') + '">' + (isOwned ? "已持有" : "未持有") + '</dd>';
+
+  // Awakened form info
+  if (m._awakened) {
+    const aw = m._awakened;
+    infoHtml += '<dt style="grid-column:1/-1;border-top:1px solid var(--border);padding-top:8px;margin-top:4px;color:#e67e22;font-weight:700;text-align:left">覚醒後</dt><dd style="display:none"></dd>' +
+      '<dt>編號</dt><dd>No.' + aw.no + '</dd>' +
+      '<dt>屬性</dt><dd>' + (aw.element ? '<span class="el-badge ' + elClass(aw.element) + '">' + aw.element + '</span>' : "—") + '</dd>' +
+      '<dt>稀有度</dt><dd>' + (aw.rarity ? "★".repeat(Math.min(aw.rarity, 7)) : "—") + '</dd>' +
+      '<dt>類型</dt><dd><span class="type-badge ' + typeClass(aw.type1) + '">' + aw.type1 + '</span> / ' + (aw.type2 || "無") + '</dd>' +
+      '<dt>隊長評分</dt><dd class="' + scoreClass(aw.leader_score) + '" style="font-weight:700">' + aw.leader_score + '</dd>' +
+      '<dt>副隊評分</dt><dd class="' + scoreClass(aw.sub_score) + '" style="font-weight:700">' + aw.sub_score + '</dd>';
+  }
+  document.getElementById("detailInfo").innerHTML = infoHtml;
+
+  // Tags
+  const tagsEl = document.getElementById("detailTags");
+  if (m.tags && m.tags.length > 0) {
+    const filteredTags = m.tags.filter(t =>
+      !/^Lv\d+$/i.test(t) && t !== "潛在" && t !== "轉蛋取得" && t !== "掉落/獎勵"
+    );
+    const tagHtml = filteredTags.map(t => {
+      let cls = "detail-tag";
+      if (t.includes("連鎖") || t.includes("速攻")) cls += " chain";
+      else if (t.includes("提升") || t.includes("強化") || t.includes("增益")) cls += " buff";
+      else if (t.includes("傷害") || t.includes("攻擊") || t.includes("貫通") || t.includes("破壞")) cls += " dmg";
+      else if (t.includes("減輕") || t.includes("防") || t.includes("護盾") || t.includes("格擋") || t.includes("回復")) cls += " def";
+      return '<span class="' + cls + '">' + t + '</span>';
+    }).join("");
+    tagsEl.innerHTML = '<div class="detail-tags-title">技能・能力</div>' + tagHtml;
+    tagsEl.style.display = "";
+  } else {
+    tagsEl.style.display = "none";
+  }
+
+  // Ability info
+  const abEl = document.getElementById("detailAbilities");
+  const abKey = String(m.no || m.name);
+  const ab = abilityMap.get(abKey);
+  if (ab) {
+    let html = "";
+    if (ab.hp || ab.atk) {
+      html += '<div class="ability-stats">';
+      if (ab.hp) html += '<div class="ability-stat-box"><div class="ability-stat-label">HP</div><div class="ability-stat-value">' + ab.hp.toLocaleString() + '</div></div>';
+      if (ab.atk) html += '<div class="ability-stat-box"><div class="ability-stat-label">ATK</div><div class="ability-stat-value">' + ab.atk + '</div></div>';
+      if (ab.soul_slots) html += '<div class="ability-stat-box"><div class="ability-stat-label">靈魂格</div><div class="ability-stat-value">' + ab.soul_slots + '</div></div>';
+      html += '</div>';
+    }
+    if (ab.leader_skill) {
+      html += '<div class="ability-section ls"><div class="ability-label">隊長技能</div>';
+      if (ab.leader_skill.name) html += '<div class="ability-name">' + ab.leader_skill.name + '</div>';
+      if (ab.leader_skill.effect) html += '<div class="ability-effect">' + ab.leader_skill.effect + '</div>';
+      html += '</div>';
+    }
+    if (ab.active_skill) {
+      const turnLabel = ab.active_skill.turn ? ' <span style="font-size:11px;color:var(--score-high)">(' + ab.active_skill.turn.replace(/ターン/g, '回合') + ')</span>' : '';
+      html += '<div class="ability-section as"><div class="ability-label">主動技能' + turnLabel + '</div>';
+      if (ab.active_skill.name) html += '<div class="ability-name">' + ab.active_skill.name + '</div>';
+      if (ab.active_skill.effect) html += '<div class="ability-effect">' + ab.active_skill.effect + '</div>';
+      html += '</div>';
+    }
+    if (ab.tp_skill) {
+      html += '<div class="ability-section tp"><div class="ability-label">TP 技能' + (ab.tp_skill.tp_cost ? ' (' + ab.tp_skill.tp_cost + 'TP)' : '') + '</div>';
+      if (ab.tp_skill.name) html += '<div class="ability-name">' + ab.tp_skill.name + '</div>';
+      if (ab.tp_skill.effect) html += '<div class="ability-effect">' + ab.tp_skill.effect + '</div>';
+      html += '</div>';
+    }
+    if (ab.abilities && ab.abilities.length) {
+      html += '<div class="ability-section"><div class="ability-label">能力</div>';
+      ab.abilities.forEach(a => {
+        html += '<div class="ability-effect"><strong>' + a.name + '</strong>: ' + a.effect + '</div>';
+      });
+      html += '</div>';
+    }
+    if (ab.potentials && ab.potentials.length) {
+      html += '<div class="ability-section pot"><div class="ability-label">潛在效果（開眼）</div>';
+      ab.potentials.forEach(p => {
+        const lvText = p.level.replace("潜在", "潛在").replace("初期", "初期");
+        html += '<div class="pot-item"><span class="pot-level">' + lvText + '</span> ' + p.effect + '</div>';
+      });
+      html += '</div>';
+    }
+    // Awakened form abilities
+    if (m._awakened) {
+      const awKey = String(m._awakened.no || m._awakened.name);
+      const awAb = abilityMap.get(awKey);
+      html += '<div style="border-top:2px solid #e67e22;margin-top:12px;padding-top:10px"><div style="color:#e67e22;font-weight:700;font-size:14px;margin-bottom:8px">覚醒後技能</div>';
+      if (awAb) {
+        if (awAb.hp || awAb.atk) {
+          html += '<div class="ability-stats">';
+          if (awAb.hp) html += '<div class="ability-stat-box"><div class="ability-stat-label">HP</div><div class="ability-stat-value">' + awAb.hp.toLocaleString() + '</div></div>';
+          if (awAb.atk) html += '<div class="ability-stat-box"><div class="ability-stat-label">ATK</div><div class="ability-stat-value">' + awAb.atk + '</div></div>';
+          if (awAb.soul_slots) html += '<div class="ability-stat-box"><div class="ability-stat-label">靈魂格</div><div class="ability-stat-value">' + awAb.soul_slots + '</div></div>';
+          html += '</div>';
+        }
+        if (awAb.leader_skill) {
+          html += '<div class="ability-section ls"><div class="ability-label">隊長技能</div>';
+          if (awAb.leader_skill.name) html += '<div class="ability-name">' + awAb.leader_skill.name + '</div>';
+          if (awAb.leader_skill.effect) html += '<div class="ability-effect">' + awAb.leader_skill.effect + '</div>';
+          html += '</div>';
+        }
+        if (awAb.active_skill) {
+          const turnLabel = awAb.active_skill.turn ? ' <span style="font-size:11px;color:var(--score-high)">(' + awAb.active_skill.turn.replace(/ターン/g, '回合') + ')</span>' : '';
+          html += '<div class="ability-section as"><div class="ability-label">主動技能' + turnLabel + '</div>';
+          if (awAb.active_skill.name) html += '<div class="ability-name">' + awAb.active_skill.name + '</div>';
+          if (awAb.active_skill.effect) html += '<div class="ability-effect">' + awAb.active_skill.effect + '</div>';
+          html += '</div>';
+        }
+        if (awAb.tp_skill) {
+          html += '<div class="ability-section tp"><div class="ability-label">TP 技能' + (awAb.tp_skill.tp_cost ? ' (' + awAb.tp_skill.tp_cost + 'TP)' : '') + '</div>';
+          if (awAb.tp_skill.name) html += '<div class="ability-name">' + awAb.tp_skill.name + '</div>';
+          if (awAb.tp_skill.effect) html += '<div class="ability-effect">' + awAb.tp_skill.effect + '</div>';
+          html += '</div>';
+        }
+        if (awAb.abilities && awAb.abilities.length) {
+          html += '<div class="ability-section"><div class="ability-label">能力</div>';
+          awAb.abilities.forEach(a => {
+            html += '<div class="ability-effect"><strong>' + a.name + '</strong>: ' + a.effect + '</div>';
+          });
+          html += '</div>';
+        }
+      } else {
+        html += '<div style="color:var(--text-dim);font-size:12px">技能資料不可用</div>';
+      }
+      html += '</div>';
+    }
+
+    abEl.innerHTML = html;
+    abEl.style.display = "";
+  } else {
+    abEl.innerHTML = "";
+    abEl.style.display = "none";
+  }
+
+  // Recommended souls
+  const soulEl = document.getElementById("detailSouls");
+  if (ab && ab.recommended_souls && ab.recommended_souls.length > 0) {
+    let soulHtml = '<div class="soul-title">推薦ソウル裝備</div>';
+    ab.recommended_souls.forEach(s => {
+      const soulName = translateSoul(s.name);
+      const soulEffect = translateSoul(s.effect);
+      const iconUrl = getSoulIcon(s.name);
+      const iconHtml = iconUrl ? '<img class="soul-icon" src="' + iconUrl + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '';
+      soulHtml += '<div class="soul-item">' + iconHtml + '<span class="soul-name">' + escHtml(soulName) + '</span><span class="soul-effect">' + escHtml(soulEffect) + '</span></div>';
+    });
+    soulEl.innerHTML = soulHtml;
+    soulEl.style.display = "";
+  } else {
+    soulEl.style.display = "none";
+  }
+
+  // Awakening info (★7 characters with element)
+  const awakenEl = document.getElementById("detailAwaken");
+  const aw = m.element && m.rarity >= 7 ? AWAKEN_DATA[m.element] : null;
+  if (aw) {
+    let awHtml = '<div class="awaken-title">&#9733; 覺醒素材</div>';
+    awHtml += '<div class="awaken-revolt">需要：' + aw.revolt + ' <span style="font-size:11px;color:var(--text-dim)">(' + aw.revoltJa + ')</span></div>';
+    awHtml += '<div style="font-size:12px;color:var(--text-dim);margin-bottom:6px">可刷取關卡：</div>';
+    aw.dungeons.forEach(d => {
+      awHtml += '<div class="awaken-dungeon"><span class="awaken-dungeon-name">' + d.name + '</span><br><span class="awaken-dungeon-area">【' + d.area + '】</span></div>';
+    });
+    awHtml += '<div class="awaken-boss">首領：' + aw.boss + '</div>';
+    awHtml += '<a href="' + aw.guideUrl + '" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-size:12px;color:var(--accent);text-decoration:underline">查看攻略 →</a>';
+    awakenEl.innerHTML = awHtml;
+    awakenEl.style.display = "";
+  } else {
+    awakenEl.style.display = "none";
+  }
+
+  // Team recommendation (9+ score only)
+  const teamRecEl = document.getElementById("teamRec");
+  const maxScore = Math.max(m.leader_score, m.sub_score);
+  if (maxScore >= 9) {
+    teamRecEl.style.display = "";
+    teamRecEl.innerHTML = buildTeamRec(m);
+  } else {
+    teamRecEl.style.display = "none";
+  }
+
+  // Related forms (evolution chain) + similar characters
+  const simEl = document.getElementById("detailSimilar");
+  let simHtml = "";
+
+  // Find related forms by name (覚醒X ↔ X, X(Y) ↔ X, etc.)
+  const baseName = getBaseName(m.name);
+  const related = allMonsters.filter(s => {
+    if (s.name === m.name) return false;
+    const sBase = getBaseName(s.name);
+    return (s.name.includes(baseName) && baseName.length >= 2) ||
+           (m.name.includes(sBase) && sBase.length >= 2);
+  }).sort((a, b) => (b.no || 0) - (a.no || 0)).slice(0, 6);
+
+  if (related.length > 0) {
+    simHtml += '<div class="similar-title">關聯型態</div><div class="team-slots">';
+    related.forEach(s => {
+      simHtml += '<div class="team-slot" data-name="' + escAttr(s.name) + '">' +
+        (s.icon ? '<img src="' + s.icon + '" alt="' + escAttr(s.name) + '" loading="lazy">' : '<div style="width:56px;height:56px;background:var(--bg);border-radius:8px"></div>') +
+        '<div class="team-slot-name">' + escHtml(s.name) + '</div>' +
+        (s.no ? '<div class="team-slot-score">No.' + s.no + '</div>' : '') +
+        '<div class="team-slot-score">★' + (s.rarity || '?') + ' S:' + s.sub_score + '</div></div>';
+    });
+    simHtml += '</div>';
+  }
+
+  // Similar characters (same element + similar score)
+  const similar = allMonsters.filter(s =>
+    s.name !== m.name && s.element === m.element && s.rarity === m.rarity &&
+    Math.abs(s.sub_score - m.sub_score) <= 1 &&
+    !related.includes(s)
+  ).sort((a, b) => b.sub_score - a.sub_score).slice(0, 6);
+
+  if (similar.length > 0) {
+    simHtml += '<div class="similar-title">相似角色</div><div class="team-slots">';
+    similar.forEach(s => {
+      simHtml += '<div class="team-slot" data-name="' + escAttr(s.name) + '">' +
+        (s.icon ? '<img src="' + s.icon + '" alt="' + escAttr(s.name) + '" loading="lazy">' : '<div style="width:56px;height:56px;background:var(--bg);border-radius:8px"></div>') +
+        '<div class="team-slot-name">' + escHtml(s.name) + '</div>' +
+        (s.no ? '<div class="team-slot-score">No.' + s.no + '</div>' : '') +
+        '<div class="team-slot-score">S:' + s.sub_score + '</div></div>';
+    });
+    simHtml += '</div>';
+  }
+
+  if (simHtml) {
+    simEl.innerHTML = simHtml;
+    simEl.style.display = "";
+  } else {
+    simEl.style.display = "none";
+  }
+
+  const gwLink = document.getElementById("detailGwLink");
+  gwLink.href = m.url || "#";
+  gwLink.style.display = m.url ? "" : "none";
+
+  const gwLinkAw = document.getElementById("detailGwLinkAwaken");
+  if (m._awakened && m._awakened.url) {
+    gwLinkAw.href = m._awakened.url;
+    gwLinkAw.style.display = "";
+  } else {
+    gwLinkAw.style.display = "none";
+  }
+
+  const overlay = document.getElementById("detailOverlay");
+  if (!overlay.classList.contains("active")) lockScroll();
+  overlay.classList.add("active");
+  overlay.querySelector(".detail-panel").scrollTop = 0;
+
+  // Update URL hash
+  history.replaceState(null, "", "#detail=" + encodeURIComponent(name));
+}
+
+function buildTeamRec(leader) {
+  const cached = _teamRecCache.get(leader.name);
+  if (cached) return cached;
+
+  const candidates = allMonsters.filter(m =>
+    m.name !== leader.name && ownedSet.has(m.name) && m.sub_score >= 7
+  );
+
+  function scoreSub(m, leader, teamType, targetRole) {
+    let s = m.sub_score * 10;
+    if (leader.element && m.element === leader.element) s += 15;
+    if (hasChain(leader) && hasChain(m)) s += 10;
+    if (teamType === "farm") {
+      if (hasSpeed(m)) s += 20;
+      if (hasAoe(m)) s += 15;
+      if (hasChain(m)) s += 10;
+      if (hasDmg(m)) s += 8;
+    } else {
+      if (targetRole === "攻" && hasDmg(m)) s += 10;
+      else if (targetRole === "輔" && hasBuff(m)) s += 12;
+      else if (targetRole === "防" && hasDef(m)) s += 10;
+      else if (targetRole === "援" && hasSupport(m)) s += 8;
+      else {
+        if (hasDmg(m)) s += 10;
+        else if (hasBuff(m)) s += 12;
+        else if (hasDef(m)) s += 10;
+        else if (hasSupport(m)) s += 8;
+      }
+    }
+    return s;
+  }
+
+  function pickTeam(leader, candidates, teamType) {
+    const neededRoles = teamType === "farm"
+      ? ["攻", "攻", "攻"]
+      : ["攻", "輔", "防"];
+    const team = [];
+    const used = new Set();
+    // 第一輪：每個角色位找最適合的角色
+    for (const role of neededRoles) {
+      let best = null, bestScore = -1;
+      for (const m of candidates) {
+        if (used.has(m.name)) continue;
+        const roles = getRoles(m);
+        if (!roles.includes(role)) continue;
+        const sc = scoreSub(m, leader, teamType, role);
+        if (sc > bestScore) { bestScore = sc; best = m; }
+      }
+      if (best) { team.push({ m: best, score: bestScore, role }); used.add(best.name); }
+    }
+    // 第二輪：補齊到 3 人
+    if (team.length < 3) {
+      const rest = candidates
+        .filter(m => !used.has(m.name))
+        .map(m => ({ m, score: scoreSub(m, leader, teamType), role: getRoles(m)[0] }))
+        .sort((a, b) => b.score - a.score);
+      for (const c of rest) {
+        if (team.length >= 3) break;
+        team.push(c);
+      }
+    }
+    return team;
+  }
+
+  const farmTeam = pickTeam(leader, candidates, "farm");
+  const manualTeam = pickTeam(leader, candidates, "manual");
+
+  function renderTeam(team, leader, label, icon) {
+    if (team.length === 0) return '<div class="team-note">持有角色不足，無法推薦</div>';
+    let html = '<div class="team-label"><span class="team-label-icon">' + icon + '</span>' + label + '</div>';
+    html += '<div class="team-slots">';
+    html += renderTeamSlot(leader, "L");
+    for (const c of team) html += renderTeamSlot(c.m, c.role);
+    html += '</div>';
+    return html;
+  }
+
+  let html = '<div class="team-rec-title">推薦隊伍</div>';
+  html += renderTeam(farmTeam, leader, "周回隊伍（速攻・全體）", "⚡");
+  html += renderTeam(manualTeam, leader, "手動隊伍（攻守均衡）", "🎯");
+  html += '<div class="team-note">※ 根據持有角色、屬性相性及技能標籤自動推薦，點擊頭像可查看詳情</div>';
+  _teamRecCache.set(leader.name, html);
+  return html;
+}
+
+// === Detail modal events ===
+document.getElementById("detailStar").addEventListener("click", function() {
+  const name = this.dataset.name;
+  toggleOwned(name);
+  const isOwned = ownedSet.has(name);
+  this.textContent = isOwned ? "★" : "☆";
+  this.classList.toggle("owned", isOwned);
+  document.getElementById("detailHeader").classList.toggle("owned", isOwned);
+  showDetail(name);
+  const card = document.querySelector('.monster-card[data-name="' + CSS.escape(name) + '"]');
+  if (card) {
+    card.classList.toggle("owned", isOwned);
+    const cs = card.querySelector(".card-star");
+    if (cs) cs.textContent = isOwned ? "★" : "☆";
+  }
+});
+
+document.getElementById("detailClose").addEventListener("click", () => {
+  document.getElementById("detailOverlay").classList.remove("active");
+  unlockScroll();
+  history.replaceState(null, "", location.pathname + location.search);
+});
+
+document.getElementById("detailOverlay").addEventListener("click", e => {
+  if (e.target === e.currentTarget) {
+    document.getElementById("detailOverlay").classList.remove("active");
+    unlockScroll();
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+});
+
+// (keyboard shortcuts are in the extended handler below)
+
+// Delegated click for team-slot navigation inside detail panel (avoids listener leaks)
+document.querySelector(".detail-panel").addEventListener("click", e => {
+  const slot = e.target.closest(".team-slot[data-name]");
+  if (slot) showDetail(slot.dataset.name);
+});
+
+// === Filter controls ===
+function renderAndSummary() { updateFilterSummary(); renderGrid(); window.scrollTo({ top: 0 }); }
+const _debouncedRender = debounce(renderAndSummary, 200);
+document.getElementById("searchBox").addEventListener("input", _debouncedRender);
+["filterElement", "filterRarity", "filterScore"].forEach(id => {
+  document.getElementById(id).addEventListener("change", renderAndSummary);
+});
+// Type select change handlers
+["filterType1", "filterType2"].forEach(id => {
+  document.getElementById(id).addEventListener("change", function() {
+    _activeTypes[id] = this.value;
+    renderAndSummary();
+  });
+});
+document.getElementById("sortBy").addEventListener("change", () => { renderGrid(); window.scrollTo({ top: 0 }); });
+
+// Owned / Unowned filter buttons
+document.getElementById("filterOwned").addEventListener("click", function() {
+  filterOwned = filterOwned === "owned" ? "all" : "owned";
+  this.classList.toggle("active", filterOwned === "owned");
+  document.getElementById("filterUnowned").classList.remove("active");
+  renderAndSummary();
+});
+
+document.getElementById("filterUnowned").addEventListener("click", function() {
+  filterOwned = filterOwned === "unowned" ? "all" : "unowned";
+  this.classList.toggle("active", filterOwned === "unowned");
+  document.getElementById("filterOwned").classList.remove("active");
+  renderAndSummary();
+});
+
+// Generic skill filter handler
+function setupSkillFilter(rowId, attrName, filterSet, countId) {
+  document.getElementById(rowId).addEventListener("click", e => {
+    const tag = e.target.closest(".tag[data-" + attrName + "]");
+    if (!tag) return;
+    const val = tag.dataset[attrName];
+    if (filterSet.has(val)) {
+      filterSet.delete(val);
+      tag.classList.remove("active");
+    } else {
+      filterSet.add(val);
+      tag.classList.add("active");
+    }
+    updateFilterSummary();
+    renderGrid();
+  });
+}
+
+setupSkillFilter("lsFilterRow", "ls", _activeLsFilters, "lsCount");
+setupSkillFilter("asFilterRow", "as", _activeAsFilters, "asCount");
+setupSkillFilter("tpFilterRow", "tp", _activeTpFilters, "tpCount");
+
+// Role filter tooltips
+const ROLE_TIPS = {
+  "連鎖": "篩選具有連鎖攻擊能力的角色\n攻擊時可觸發連鎖傷害",
+  "無連鎖": "篩選不需連鎖也能發揮的角色\n無連鎖型攻擊",
+  "速攻": "篩選速攻型角色\n低回合數快速輸出",
+  "全體": "篩選具有全體化能力的角色\n攻擊可作用於全體敵人",
+  "貫通": "篩選具有貫通能力的角色\n攻擊可穿透敵人",
+  "破盾": "篩選具有護盾破壞能力的角色\n可破壞敵方護盾",
+  "防貫": "篩選具有防護貫通能力的角色\n無視敵方防禦效果",
+  "格擋": "篩選具有格擋賦予能力的角色\n可為隊伍提供格擋效果",
+  "減傷": "篩選具有傷害減輕能力的角色\n降低隊伍受到的傷害",
+  "回復": "篩選具有回復能力的角色\n可恢復隊伍HP",
+  "復活": "篩選具有復活能力的角色\n可讓倒下的隊員復活",
+  "設置": "篩選具有設置/陷阱能力的角色\n可在盤面放置陷阱",
+  "移動": "篩選具有盤面移動能力的角色\n可移動敵人或我方位置",
+  "誘爆": "篩選具有誘爆能力的角色\n可引爆盤面上的設置物",
+};
+document.querySelectorAll("#roleFilterRow .tag[data-role]").forEach(tag => {
+  const tip = ROLE_TIPS[tag.dataset.role];
+  if (tip) tag.title = tip;
+});
+
+// Tag filter
+document.getElementById("roleFilterRow").addEventListener("click", e => {
+  const tag = e.target.closest(".tag[data-role]");
+  if (!tag) return;
+  const val = tag.dataset.role;
+  if (_activeRoleFilters.has(val)) {
+    _activeRoleFilters.delete(val);
+    tag.classList.remove("active");
+  } else {
+    _activeRoleFilters.add(val);
+    tag.classList.add("active");
+  }
+  document.getElementById("roleCount").textContent = _activeRoleFilters.size ? "(" + _activeRoleFilters.size + ")" : "";
+  updateFilterSummary();
+  renderGrid();
+});
+
+document.getElementById("tagFilterRow").addEventListener("click", e => {
+  const tag = e.target.closest(".tag[data-tag]");
+  if (!tag) return;
+  const val = tag.dataset.tag;
+  if (_activeTagFilters.has(val)) {
+    _activeTagFilters.delete(val);
+    tag.classList.remove("active");
+  } else {
+    _activeTagFilters.add(val);
+    tag.classList.add("active");
+  }
+  document.getElementById("tagCount").textContent = _activeTagFilters.size ? "(" + _activeTagFilters.size + ")" : "";
+  updateFilterSummary();
+  renderGrid();
+});
+
+// Collapse/expand filter groups
+document.querySelectorAll(".filter-group-header[data-toggle]").forEach(header => {
+  header.addEventListener("click", () => {
+    const group = document.getElementById(header.dataset.toggle);
+    group.classList.toggle("collapsed");
+  });
+});
+
+// Reset all filters
+document.getElementById("resetAll").addEventListener("click", () => {
+  // Clear all tag/skill filters
+  _activeLsFilters.clear();
+  _activeAsFilters.clear();
+  _activeTpFilters.clear();
+  _activeTagFilters.clear();
+  _activeRoleFilters.clear();
+  document.querySelectorAll(".filter-tags .tag.active").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll(".filter-group-count").forEach(c => c.textContent = "");
+  // Clear select filters
+  ["filterElement", "filterRarity", "filterScore"].forEach(id => {
+    document.getElementById(id).value = "";
+  });
+  _activeTypes.filterType1 = ""; _activeTypes.filterType2 = "";
+  document.getElementById("filterType1").value = "";
+  document.getElementById("filterType2").value = "";
+  // Reset sort
+  document.getElementById("sortBy").value = "leader_desc";
+  // Clear search and skill search mode
+  document.getElementById("searchBox").value = "";
+  _skillSearchMode = false;
+  document.getElementById("searchModeToggle").classList.remove("active");
+  document.getElementById("searchBox").placeholder = "搜尋角色名稱或編號...";
+  // Clear owned filter
+  filterOwned = "all";
+  document.getElementById("filterOwned").classList.remove("active");
+  document.getElementById("filterUnowned").classList.remove("active");
+  updateFilterSummary();
+  renderGrid();
+});
+
+function updateFilterSummary() {
+  const chips = [];
+  _activeLsFilters.forEach(f => chips.push("L:" + f));
+  _activeAsFilters.forEach(f => chips.push("A:" + f));
+  _activeTpFilters.forEach(f => chips.push("T:" + f));
+  _activeTagFilters.forEach(f => chips.push(f));
+  _activeRoleFilters.forEach(f => chips.push("R:" + f));
+  // Update group counts
+  document.getElementById("lsCount").textContent = _activeLsFilters.size ? "(" + _activeLsFilters.size + ")" : "";
+  document.getElementById("asCount").textContent = _activeAsFilters.size ? "(" + _activeAsFilters.size + ")" : "";
+  document.getElementById("tpCount").textContent = _activeTpFilters.size ? "(" + _activeTpFilters.size + ")" : "";
+  document.getElementById("roleCount").textContent = _activeRoleFilters.size ? "(" + _activeRoleFilters.size + ")" : "";
+
+  const bar = document.getElementById("resetBar");
+  const hasAny = chips.length > 0 ||
+    document.getElementById("filterElement").value ||
+    document.getElementById("filterRarity").value ||
+    _activeTypes.filterType1 ||
+    _activeTypes.filterType2 ||
+    document.getElementById("filterScore").value ||
+    document.getElementById("searchBox").value.trim() ||
+    filterOwned !== "all";
+
+  if (hasAny) {
+    const summary = document.getElementById("filterSummary");
+    const parts = [];
+    const sv = document.getElementById("searchBox").value.trim();
+    if (sv && _skillSearchMode) {
+      const terms = sv.split(SKILL_TERM_SPLIT).filter(Boolean);
+      parts.push("技能:" + terms.join("+"));
+    } else if (sv) {
+      parts.push("搜尋");
+    }
+    if (document.getElementById("filterElement").value) parts.push(document.getElementById("filterElement").value + "屬");
+    if (document.getElementById("filterRarity").value) parts.push("★" + document.getElementById("filterRarity").value);
+    // Type1 filter
+    if (_activeTypes.filterType1) parts.push("類型1:" + _activeTypes.filterType1);
+    if (_activeTypes.filterType2) parts.push("類型2:" + _activeTypes.filterType2);
+    // Score filter
+    const scoreVal = document.getElementById("filterScore").value;
+    if (scoreVal) parts.push("評分:" + (scoreVal === "low" ? "≤6.9" : scoreVal));
+    if (filterOwned === "owned") parts.push("已持有");
+    if (filterOwned === "unowned") parts.push("未持有");
+    chips.forEach(c => parts.push(c));
+    summary.innerHTML = parts.map(p => '<span class="filter-chip">' + p + '</span>').join(" ");
+    bar.classList.add("active");
+  } else {
+    bar.classList.remove("active");
+  }
+}
+
+// Bulk mode
+document.getElementById("bulkToggle").addEventListener("click", function() {
+  bulkMode = !bulkMode;
+  this.classList.toggle("active", bulkMode);
+  document.getElementById("bulkBar").classList.toggle("active", bulkMode);
+  document.body.classList.toggle("bulk-active", bulkMode);
+});
+
+document.getElementById("bulkSelectAll").addEventListener("click", () => {
+  _currentList.forEach(m => ownedSet.add(m.name));
+  _cardHtmlCache.clear();
+  _teamRecCache.clear();
+  saveOwned();
+  renderGrid();
+});
+
+document.getElementById("bulkDeselectAll").addEventListener("click", () => {
+  _currentList.forEach(m => ownedSet.delete(m.name));
+  _cardHtmlCache.clear();
+  _teamRecCache.clear();
+  saveOwned();
+  renderGrid();
+});
+
+document.getElementById("bulkDone").addEventListener("click", () => {
+  bulkMode = false;
+  document.getElementById("bulkToggle").classList.remove("active");
+  document.getElementById("bulkBar").classList.remove("active");
+  document.body.classList.remove("bulk-active");
+});
+
+// Export/Import
+document.getElementById("exportBtn").addEventListener("click", () => {
+  document.getElementById("modalData").value = JSON.stringify([...ownedSet], null, 2);
+  document.getElementById("modalData").readOnly = false;
+  document.getElementById("modal").classList.add("active");
+  lockScroll();
+});
+
+document.getElementById("modalCopy").addEventListener("click", async () => {
+  const ta = document.getElementById("modalData");
+  const btn = document.getElementById("modalCopy");
+  ta.select();
+  try {
+    await navigator.clipboard.writeText(ta.value);
+    const orig = btn.textContent;
+    btn.textContent = "已複製！";
+    btn.style.background = "var(--owned-border)";
+    btn.style.color = "#000";
+    setTimeout(() => { btn.textContent = orig; btn.style.background = ""; btn.style.color = ""; }, 1500);
+  } catch {
+    btn.textContent = "複製失敗";
+    setTimeout(() => { btn.textContent = "複製"; }, 1500);
+  }
+});
+
+document.getElementById("modalImport").addEventListener("click", () => {
+  try {
+    const data = JSON.parse(document.getElementById("modalData").value);
+    if (Array.isArray(data)) {
+      ownedSet = new Set(data);
+      _cardHtmlCache.clear();
+      _teamRecCache.clear();
+      saveOwned();
+      renderGrid();
+      alert("已匯入 " + ownedSet.size + " 個持有角色");
+      document.getElementById("modal").classList.remove("active");
+      unlockScroll();
+    } else {
+      alert("格式錯誤：需要 JSON 陣列");
+    }
+  } catch (e) {
+    alert("JSON 解析失敗：" + e.message);
+  }
+});
+
+makeModalCloseable("modal", "modalClose");
+
+function debounce(fn, ms) {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+
+// === Auto-load owned data ===
+async function autoLoadOwned() {
+  const existing = localStorage.getItem(STORAGE_KEY);
+  if (!existing) {
+    try {
+      const res = await fetch("owned.json");
+      if (res.ok) {
+        const data = await res.json();
+        const names = Array.isArray(data) ? data :
+          Object.values(data).map(v => typeof v === "string" ? v : v.name).filter(Boolean);
+        ownedSet = new Set(names);
+        saveOwned();
+        console.log("Auto-loaded " + ownedSet.size + " owned monsters from owned.json");
+      }
+    } catch {}
+  }
+}
+
+// === View mode toggle ===
+document.getElementById("viewCard").addEventListener("click", function() {
+  setViewMode("card");
+});
+
+document.getElementById("viewBig").addEventListener("click", function() {
+  setViewMode("big");
+});
+
+document.getElementById("viewList").addEventListener("click", function() {
+  setViewMode("list");
+});
+
+function setViewMode(mode, skipRender) {
+  _viewMode = mode;
+  try { localStorage.setItem("sb_view_mode", mode); } catch {}
+  const grid = document.getElementById("monsterGrid");
+  grid.classList.remove("list-mode", "big-card-mode");
+  if (mode === "list") grid.classList.add("list-mode");
+  else if (mode === "big") grid.classList.add("big-card-mode");
+  document.querySelectorAll(".view-toggle .btn").forEach(b => b.classList.remove("active"));
+  const btnId = mode === "big" ? "viewBig" : mode === "list" ? "viewList" : "viewCard";
+  document.getElementById(btnId).classList.add("active");
+  _cardHtmlCache.clear();
+  if (!skipRender) renderGrid();
+}
+
+// === Recent history ===
+function loadRecent() {
+  try {
+    const data = localStorage.getItem(RECENT_KEY);
+    if (data) _recentHistory = JSON.parse(data);
+  } catch {}
+}
+
+function saveRecent() {
+  localStorage.setItem(RECENT_KEY, JSON.stringify(_recentHistory));
+}
+
+function addToRecent(name) {
+  _recentHistory = _recentHistory.filter(n => n !== name);
+  _recentHistory.unshift(name);
+  if (_recentHistory.length > MAX_RECENT) _recentHistory.pop();
+  saveRecent();
+  renderRecent();
+}
+
+function renderRecent() {
+  const bar = document.getElementById("recentBar");
+  const container = document.getElementById("recentItems");
+  if (_recentHistory.length === 0) {
+    bar.classList.remove("active");
+    return;
+  }
+  bar.classList.add("active");
+  container.innerHTML = _recentHistory.map(name => {
+    const m = monsterMap.get(name);
+    if (!m) return "";
+    return '<div class="recent-item" data-name="' + escAttr(name) + '">' +
+      (m.icon ? '<img src="' + m.icon + '" alt="' + escAttr(name) + '" loading="lazy">' : '<div style="width:36px;height:36px;background:var(--bg);border-radius:6px"></div>') +
+      '<div class="recent-item-name">' + escHtml(name) + '</div></div>';
+  }).join("");
+}
+
+document.getElementById("recentItems").addEventListener("click", e => {
+  const item = e.target.closest(".recent-item");
+  if (item) showDetail(item.dataset.name);
+});
+
+// === Detail navigation (prev/next) ===
+let _currentDetailIdx = -1;
+
+function navDetail(dir) {
+  // Revalidate cached index (list may have changed)
+  if (_currentDetailIdx >= 0 && _currentDetailIdx < _currentList.length &&
+      _currentList[_currentDetailIdx].name === _currentDetailName) {
+    // Cache valid
+  } else {
+    _currentDetailIdx = _currentList.findIndex(m => m.name === _currentDetailName);
+  }
+  if (_currentDetailIdx < 0) return;
+  const next = _currentDetailIdx + dir;
+  if (next >= 0 && next < _currentList.length) {
+    showDetail(_currentList[next].name);
+  }
+}
+
+document.getElementById("detailPrev").addEventListener("click", e => {
+  e.stopPropagation();
+  navDetail(-1);
+});
+
+document.getElementById("detailNext").addEventListener("click", e => {
+  e.stopPropagation();
+  navDetail(1);
+});
+
+// === Detail swipe to close (mobile) ===
+(function() {
+  const overlay = document.getElementById("detailOverlay");
+  const panel = overlay.querySelector(".detail-panel");
+  let startY = 0, startTime = 0, moved = false;
+
+  panel.addEventListener("touchstart", e => {
+    moved = false;
+    if (panel.scrollTop > 0) return; // only at top
+    startY = e.touches[0].clientY;
+    startTime = Date.now();
+  }, { passive: true });
+
+  panel.addEventListener("touchmove", e => {
+    const dy = e.touches[0].clientY - startY;
+    if (dy > 10) moved = true;
+  }, { passive: true });
+
+  panel.addEventListener("touchend", e => {
+    const dy = e.changedTouches[0].clientY - startY;
+    const dt = Date.now() - startTime;
+    if (moved && dy > 80 && dt < 500) {
+      overlay.classList.remove("active");
+      unlockScroll();
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+  }, { passive: true });
+})();
+
+// === Keyboard shortcuts (extended) ===
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    const detail = document.getElementById("detailOverlay");
+    const modal = document.getElementById("modal");
+    const stats = document.getElementById("statsOverlay");
+    const tb = document.getElementById("teamBuilderOverlay");
+    const dg = document.getElementById("dungeonOverlay");
+    const ul = document.getElementById("updateLogOverlay");
+    if (detail.classList.contains("active")) {
+      detail.classList.remove("active");
+      unlockScroll();
+      history.replaceState(null, "", location.pathname + location.search);
+    } else if (bulkMode) {
+      bulkMode = false;
+      document.getElementById("bulkToggle").classList.remove("active");
+      document.getElementById("bulkBar").classList.remove("active");
+      document.body.classList.remove("bulk-active");
+    } else if (dg.classList.contains("active")) {
+      dg.classList.remove("active");
+      unlockScroll();
+    } else if (ul.classList.contains("active")) {
+      ul.classList.remove("active");
+      unlockScroll();
+    } else if (stats.classList.contains("active")) {
+      stats.classList.remove("active");
+      unlockScroll();
+    } else if (tb.classList.contains("active")) {
+      tb.classList.remove("active");
+      unlockScroll();
+    } else if (modal.classList.contains("active")) {
+      modal.classList.remove("active");
+      unlockScroll();
+    }
+    return;
+  }
+  // Left/right arrows for detail navigation
+  if (document.getElementById("detailOverlay").classList.contains("active")) {
+    if (e.key === "ArrowLeft") { navDetail(-1); e.preventDefault(); }
+    if (e.key === "ArrowRight") { navDetail(1); e.preventDefault(); }
+  }
+  // Ctrl+F focus search
+  if ((e.ctrlKey || e.metaKey) && e.key === "f") {
+    if (document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
+      e.preventDefault();
+      document.getElementById("searchBox").focus();
+    }
+  }
+});
+
+// === Tag count preview ===
+// Pre-computed tag/role counts (built once on init)
+const _preTagCounts = new Map();
+const _preRoleCounts = new Map();
+
+function buildTagRoleCounts() {
+  _preTagCounts.clear();
+  _preRoleCounts.clear();
+  for (const m of allMonsters) {
+    if (!m.tags) continue;
+    for (const tag of m.tags) {
+      _preTagCounts.set(tag, (_preTagCounts.get(tag) || 0) + 1);
+    }
+    for (const [role, kws] of Object.entries(ROLE_KEYWORDS)) {
+      if (m.tags.some(t => kws.some(k => t.includes(k)))) {
+        _preRoleCounts.set(role, (_preRoleCounts.get(role) || 0) + 1);
+      }
+    }
+  }
+}
+
+function updateTagCounts() {
+  document.querySelectorAll(".filter-tags .tag[data-tag]").forEach(tag => {
+    const val = tag.dataset.tag;
+    let countEl = tag.querySelector(".tag-count");
+    if (!countEl) { countEl = document.createElement("span"); countEl.className = "tag-count"; tag.appendChild(countEl); }
+    countEl.textContent = _preTagCounts.get(val) || 0;
+  });
+  document.querySelectorAll(".filter-tags .tag[data-role]").forEach(tag => {
+    let countEl = tag.querySelector(".tag-count");
+    if (!countEl) { countEl = document.createElement("span"); countEl.className = "tag-count"; tag.appendChild(countEl); }
+    countEl.textContent = _preRoleCounts.get(tag.dataset.role) || 0;
+  });
+}
+
+// === Filter dropdown counts ===
+// Cache filter option elements (built once)
+const _filterOpts = {};
+function _cacheFilterOpts() {
+  _filterOpts.el = document.querySelectorAll("#filterElement option[value]");
+  _filterOpts.rar = document.querySelectorAll("#filterRarity option[value]");
+  _filterOpts.t1 = document.querySelectorAll("#filterType1 option[value]");
+  _filterOpts.t2 = document.querySelectorAll("#filterType2 option[value]");
+}
+
+function updateFilterCounts() {
+  if (!_filterOpts.el) _cacheFilterOpts();
+  const elCounts = {}, rarCounts = {}, t1Counts = {}, t2Counts = {};
+  for (const m of allMonsters) {
+    if (m.element) elCounts[m.element] = (elCounts[m.element] || 0) + 1;
+    if (m.rarity) rarCounts[m.rarity] = (rarCounts[m.rarity] || 0) + 1;
+    if (m.type1) t1Counts[m.type1] = (t1Counts[m.type1] || 0) + 1;
+    if (m.type2) t2Counts[m.type2] = (t2Counts[m.type2] || 0) + 1;
+  }
+  _filterOpts.el.forEach(o => { if (o.value) o.textContent = o.value + " (" + (elCounts[o.value] || 0) + ")"; });
+  _filterOpts.rar.forEach(o => { if (o.value) o.textContent = "★" + o.value + " (" + (rarCounts[parseInt(o.value)] || 0) + ")"; });
+  _filterOpts.t1.forEach(o => { if (o.value) o.textContent = o.value + " (" + (t1Counts[o.value] || 0) + ")"; });
+  _filterOpts.t2.forEach(o => { if (o.value) o.textContent = o.value + " (" + (t2Counts[o.value] || 0) + ")"; });
+}
+
+// === Feature 6: Skill search mode ===
+document.getElementById("searchModeToggle").addEventListener("click", function() {
+  _skillSearchMode = !_skillSearchMode;
+  this.classList.toggle("active", _skillSearchMode);
+  const box = document.getElementById("searchBox");
+  box.placeholder = _skillSearchMode ? "搜尋技能效果（如：貫通 + 全體化）..." : "搜尋角色名稱或編號...";
+  if (box.value.trim()) renderAndSummary();
+});
+
+function buildSkillSearchIndex() {
+  _skillSearchIndex = [];
+  _skillInvertedIndex.clear();
+  for (const m of allMonsters) {
+    const abKey = String(m.no || m.name);
+    const ab = abilityMap.get(abKey);
+    let text = "";
+    if (ab) {
+      if (ab.leader_skill) text += (ab.leader_skill.name || "") + " " + (ab.leader_skill.effect || "") + " ";
+      if (ab.active_skill) text += (ab.active_skill.name || "") + " " + (ab.active_skill.effect || "") + " ";
+      if (ab.tp_skill) text += (ab.tp_skill.name || "") + " " + (ab.tp_skill.effect || "") + " ";
+      if (ab.abilities) ab.abilities.forEach(a => { text += (a.name || "") + " " + (a.effect || "") + " "; });
+    }
+    if (m.tags) text += m.tags.join(" ");
+    const lower = text.toLowerCase();
+    _skillSearchIndex.push({ textLower: lower, m });
+    // Build inverted index: extract CJK keywords (2-4 char)
+    const cjk = lower.match(/[\u3000-\u9fff\uff00-\uffef]{2,4}/g);
+    if (cjk) {
+      for (const kw of cjk) {
+        if (!_skillInvertedIndex.has(kw)) _skillInvertedIndex.set(kw, new Set());
+        _skillInvertedIndex.get(kw).add(m.name);
+      }
+    }
+  }
+}
+
+// Shared regex for splitting skill search terms
+const SKILL_TERM_SPLIT = /[+＋\s]+/;
+
+// Helper: find all monsters matching a single term
+function _matchTerm(term) {
+  const cached = _skillInvertedIndex.get(term);
+  if (cached) return cached;
+  const result = new Set();
+  for (const idx of _skillSearchIndex) {
+    if (idx.textLower.includes(term)) result.add(idx.m.name);
+  }
+  return result;
+}
+
+// Skill search with combination support: "貫通 + 全體化" (AND logic)
+function searchSkillEffects(query) {
+  const terms = query.toLowerCase().trim().split(SKILL_TERM_SPLIT).filter(Boolean);
+  if (terms.length === 0) return new Set();
+  if (terms.length === 1) return _matchTerm(terms[0]);
+
+  // Multiple terms: intersect results in-place (no intermediate arrays)
+  const candidates = new Set(_matchTerm(terms[0]));
+  for (let i = 1; i < terms.length && candidates.size > 0; i++) {
+    const matches = _matchTerm(terms[i]);
+    for (const name of candidates) {
+      if (!matches.has(name)) candidates.delete(name);
+    }
+  }
+  return candidates;
+}
+
+// === Feature 4: Stats modal ===
+document.getElementById("statsBtn").addEventListener("click", () => {
+  renderStats();
+  document.getElementById("statsOverlay").classList.add("active");
+  lockScroll();
+});
+makeModalCloseable("statsOverlay", "statsClose");
+
+function renderStats() {
+  const total = allMonsters.length;
+  const elColors = { "火": "var(--el-fire)", "水": "var(--el-water)", "木": "var(--el-wood)", "光": "var(--el-light)", "闇": "var(--el-dark)" };
+  const t1Colors = { "攻撃": "var(--type-atk)", "HP": "var(--type-hp)", "バランス": "var(--type-bal)" };
+  const rColors = { 7: "#f1c40f", 6: "#e67e22", 5: "#95a5a6" };
+
+  // Single pass: compute all stats
+  const s = { el: {}, t1: {}, r: {} };
+  let ownedCount = 0;
+  for (const m of allMonsters) {
+    const o = ownedSet.has(m.name) ? 1 : 0;
+    ownedCount += o;
+    if (m.element) { const k = m.element; if (!s.el[k]) s.el[k] = [0,0]; s.el[k][0]++; s.el[k][1] += o; }
+    if (m.type1) { const k = m.type1; if (!s.t1[k]) s.t1[k] = [0,0]; s.t1[k][0]++; s.t1[k][1] += o; }
+    if (m.rarity) { const k = m.rarity; if (!s.r[k]) s.r[k] = [0,0]; s.r[k][0]++; s.r[k][1] += o; }
+  }
+  const pct = total > 0 ? (ownedCount / total * 100).toFixed(1) : 0;
+
+  const toStats = (keys, data, colors, prefix) => keys.map(k => ({
+    label: (prefix || "") + k, total: (data[k] || [0,0])[0], owned: (data[k] || [0,0])[1], color: colors[k]
+  }));
+  const elStats = toStats(["火","水","木","光","闇"], s.el, elColors);
+  const t1Stats = toStats(["攻撃","HP","バランス"], s.t1, t1Colors);
+  const rStats = toStats([7,6,5], s.r, rColors, "★");
+
+  function renderBars(stats) {
+    const maxTotal = Math.max(...stats.map(s => s.total), 1);
+    return stats.map(s => {
+      const p = s.total > 0 ? (s.owned / s.total * 100).toFixed(0) : 0;
+      const w = (s.total / maxTotal * 100).toFixed(0);
+      return '<div class="stats-bar-row">' +
+        '<span class="stats-bar-label">' + s.label + '</span>' +
+        '<div class="stats-bar-track" style="width:' + w + '%">' +
+        '<div class="stats-bar-fill" style="width:' + p + '%;background:' + s.color + '"></div>' +
+        '<span class="stats-bar-text">' + s.owned + '/' + s.total + ' (' + p + '%)</span>' +
+        '</div></div>';
+    }).join("");
+  }
+
+  document.getElementById("statsContent").innerHTML =
+    '<div class="stats-summary">' +
+    '<div class="stats-box"><div class="stats-box-num">' + total + '</div><div class="stats-box-label">全角色</div></div>' +
+    '<div class="stats-box"><div class="stats-box-num" style="color:var(--owned-border)">' + ownedCount + '</div><div class="stats-box-label">已持有</div></div>' +
+    '<div class="stats-box"><div class="stats-box-num">' + pct + '%</div><div class="stats-box-label">持有率</div></div>' +
+    '</div>' +
+    '<div class="stats-section"><div class="stats-section-title">依屬性</div>' + renderBars(elStats) + '</div>' +
+    '<div class="stats-section"><div class="stats-section-title">依類型</div>' + renderBars(t1Stats) + '</div>' +
+    '<div class="stats-section"><div class="stats-section-title">依稀有度</div>' + renderBars(rStats) + '</div>';
+}
+
+// === Feature 7: Team builder ===
+function loadSavedTeams() {
+  try {
+    const data = localStorage.getItem(TEAMS_KEY);
+    if (data) _savedTeams = JSON.parse(data);
+  } catch {}
+}
+
+function saveSavedTeams() {
+  localStorage.setItem(TEAMS_KEY, JSON.stringify(_savedTeams));
+}
+
+document.getElementById("teamBuilderBtn").addEventListener("click", () => {
+  renderTbSlots();
+  renderSavedTeams();
+  document.getElementById("teamBuilderOverlay").classList.add("active");
+  lockScroll();
+});
+
+makeModalCloseable("teamBuilderOverlay", "tbClose");
+
+function renderTbSlots() {
+  const container = document.getElementById("tbSlots");
+  container.innerHTML = _tbSlots.map((name, i) => {
+    const m = name ? monsterMap.get(name) : null;
+    if (m) {
+      return '<div class="tb-slot filled" data-idx="' + i + '">' +
+        (i === 0 ? '<span class="tb-slot-role">L</span>' : '') +
+        '<button class="tb-slot-remove" data-ridx="' + i + '">×</button>' +
+        '<img src="' + (m.icon || '') + '" alt="' + escAttr(m.name) + '">' +
+        '<span class="tb-slot-label">' + escHtml(m.name) + '</span></div>';
+    }
+    return '<div class="tb-slot" data-idx="' + i + '">' +
+      (i === 0 ? '<span class="tb-slot-role">L</span>' : '') +
+      '<span class="tb-slot-label">' + (i === 0 ? "隊長" : "隊員 " + i) + '</span></div>';
+  }).join("");
+}
+
+document.getElementById("tbSlots").addEventListener("click", e => {
+  const remove = e.target.closest(".tb-slot-remove");
+  if (remove) {
+    _tbSlots[parseInt(remove.dataset.ridx)] = null;
+    renderTbSlots();
+    return;
+  }
+  const slot = e.target.closest(".tb-slot");
+  if (slot) {
+    _tbSelectedIdx = parseInt(slot.dataset.idx);
+    document.getElementById("tbSearch").focus();
+  }
+});
+
+const _tbSearchDebounced = debounce(function() {
+  const q = document.getElementById("tbSearch").value.trim().toLowerCase();
+  const results = document.getElementById("tbResults");
+  if (!q) { results.style.display = "none"; return; }
+  const used = new Set(_tbSlots.filter(Boolean));
+  const matches = allMonsters.filter(m =>
+    !used.has(m.name) && (m.name.toLowerCase().includes(q) || (m.no && String(m.no).includes(q)))
+  ).slice(0, 20);
+  if (matches.length === 0) {
+    results.innerHTML = '<div class="tb-empty">沒有符合的角色</div>';
+  } else {
+    results.innerHTML = matches.map(m =>
+      '<div class="tb-result-item" data-name="' + escAttr(m.name) + '">' +
+      (m.icon ? '<img src="' + m.icon + '" loading="lazy">' : '<div style="width:32px;height:32px;background:var(--bg);border-radius:4px"></div>') +
+      '<span>' + (m.no ? 'No.' + m.no + ' ' : '') + escHtml(m.name) + '</span>' +
+      '<span style="margin-left:auto;font-size:11px;color:var(--text-dim)">L:' + m.leader_score + ' S:' + m.sub_score + '</span>' +
+      '</div>'
+    ).join("");
+  }
+  results.style.display = "";
+}, 200);
+
+document.getElementById("tbSearch").addEventListener("input", _tbSearchDebounced);
+
+document.getElementById("tbResults").addEventListener("click", e => {
+  const item = e.target.closest(".tb-result-item");
+  if (!item) return;
+  _tbSlots[_tbSelectedIdx] = item.dataset.name;
+  // Advance to next empty slot
+  for (let i = 0; i < 4; i++) {
+    const next = (_tbSelectedIdx + 1 + i) % 4;
+    if (!_tbSlots[next]) { _tbSelectedIdx = next; break; }
+  }
+  document.getElementById("tbSearch").value = "";
+  document.getElementById("tbResults").style.display = "none";
+  renderTbSlots();
+});
+
+document.getElementById("tbSave").addEventListener("click", () => {
+  const names = _tbSlots.filter(Boolean);
+  if (names.length === 0) { alert("請先加入至少一個角色"); return; }
+  const teamName = names.map(n => {
+    const m = monsterMap.get(n);
+    return m ? m.name.slice(0, 4) : n.slice(0, 4);
+  }).join("・");
+  _savedTeams.push({ name: teamName, members: [..._tbSlots] });
+  saveSavedTeams();
+  renderSavedTeams();
+  // Clear current slots
+  _tbSlots = [null, null, null, null];
+  _tbSelectedIdx = 0;
+  renderTbSlots();
+});
+
+function renderSavedTeams() {
+  const container = document.getElementById("tbSavedTeams");
+  if (_savedTeams.length === 0) {
+    container.innerHTML = '<div class="tb-empty">尚未儲存隊伍</div>';
+    return;
+  }
+  container.innerHTML = _savedTeams.map((team, i) => {
+    const icons = team.members.map(name => {
+      if (!name) return '';
+      const m = monsterMap.get(name);
+      return m && m.icon ? '<img src="' + m.icon + '" alt="' + escAttr(name) + '" loading="lazy">' : '';
+    }).join("");
+    return '<div class="tb-saved-team" data-tidx="' + i + '">' +
+      icons +
+      '<span class="tb-saved-name">' + escHtml(team.name) + '</span>' +
+      '<button class="tb-saved-delete" data-didx="' + i + '" title="刪除">×</button>' +
+      '</div>';
+  }).join("");
+}
+
+document.getElementById("tbSavedTeams").addEventListener("click", e => {
+  const del = e.target.closest(".tb-saved-delete");
+  if (del) {
+    e.stopPropagation();
+    _savedTeams.splice(parseInt(del.dataset.didx), 1);
+    saveSavedTeams();
+    renderSavedTeams();
+    return;
+  }
+  const team = e.target.closest(".tb-saved-team");
+  if (team) {
+    const idx = parseInt(team.dataset.tidx);
+    const t = _savedTeams[idx];
+    _tbSlots = [...t.members];
+    _tbSelectedIdx = _tbSlots.findIndex(s => s === null);
+    if (_tbSelectedIdx < 0) _tbSelectedIdx = 0;
+    renderTbSlots();
+  }
+});
+
+// === Feature: Dungeon Advisor ===
+const ELEMENT_COUNTER = {"火":"水","水":"木","木":"火","光":"闇","闇":"光"};
+const GIMMICK_TAGS = {
+  "護盾": ["破壞", "護盾破壞"],
+  "高防": ["防護貫通", "貫通"],
+  "先制": ["先制"],
+  "陷阱": ["設置", "陷阱", "誘爆"],
+  "高HP": ["傷害", "攻擊", "殺手", "連鎖"],
+  "多體": ["全體化", "全體"],
+  "封技": ["使用不可耐性", "封技"],
+  "綁定": ["バインド", "綁定耐性"],
+};
+
+function resetDungeonAdvisor() {
+  document.querySelectorAll("#dungeonElGroup .dungeon-el-btn.active").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll("#dungeonGimmicks .dungeon-gimmick.active").forEach(b => b.classList.remove("active"));
+  document.getElementById("dungeonResult").innerHTML = "";
+}
+document.getElementById("dungeonAdvisorBtn").addEventListener("click", () => {
+  resetDungeonAdvisor();
+  document.getElementById("dungeonOverlay").classList.add("active");
+  lockScroll();
+});
+makeModalCloseable("dungeonOverlay", "dungeonClose");
+
+// Element buttons — radio
+document.getElementById("dungeonElGroup").addEventListener("click", e => {
+  const btn = e.target.closest(".dungeon-el-btn");
+  if (!btn) return;
+  const wasActive = btn.classList.contains("active");
+  btn.parentElement.querySelectorAll(".dungeon-el-btn").forEach(b => b.classList.remove("active"));
+  if (!wasActive) btn.classList.add("active");
+});
+// Gimmick buttons — multi-select
+document.getElementById("dungeonGimmicks").addEventListener("click", e => {
+  const btn = e.target.closest(".dungeon-gimmick");
+  if (!btn) return;
+  btn.classList.toggle("active");
+});
+
+document.getElementById("dungeonCalc").addEventListener("click", () => {
+  const elBtn = document.querySelector("#dungeonElGroup .dungeon-el-btn.active");
+  const enemyEl = elBtn ? elBtn.dataset.el : "";
+  const gimmicks = [...document.querySelectorAll("#dungeonGimmicks .dungeon-gimmick.active")].map(g => g.dataset.gm);
+  const counterEl = ELEMENT_COUNTER[enemyEl] || "";
+
+  if (!enemyEl && gimmicks.length === 0) {
+    document.getElementById("dungeonResult").innerHTML = '<div class="dungeon-no-result">請選擇敵方屬性或勾選副本機關，以獲得針對性推薦</div>';
+    return;
+  }
+
+  // Score each owned character
+  const owned = allMonsters.filter(m => ownedSet.has(m.name) && m.sub_score >= 5);
+  if (owned.length === 0) {
+    const totalOwned = allMonsters.filter(m => ownedSet.has(m.name)).length;
+    const msg = totalOwned === 0
+      ? '尚未標記任何持有角色，請先在圖鑑中點擊☆標記已持有的角色'
+      : '持有角色中沒有副隊評分 ≥ 5 的角色（目前持有 ' + totalOwned + ' 隻）';
+    document.getElementById("dungeonResult").innerHTML = '<div class="dungeon-no-result">' + msg + '</div>';
+    return;
+  }
+  if (owned.length < 4) {
+    document.getElementById("dungeonResult").innerHTML += '<div style="font-size:11px;color:#e67e22;margin-bottom:8px">提示：可用角色僅 ' + owned.length + ' 隻，建議至少 4 隻以獲得完整推薦</div>';
+  }
+
+  function scoreDungeon(m) {
+    let s = m.sub_score * 10;
+    // Counter element bonus
+    if (counterEl && m.element === counterEl) s += 25;
+    else if (enemyEl && m.element === enemyEl) s -= 10; // same element penalty
+    // Gimmick matching
+    for (const gm of gimmicks) {
+      const keywords = GIMMICK_TAGS[gm] || [];
+      if (m.tags && m.tags.some(t => keywords.some(k => t.includes(k)))) s += 15;
+      // Also check ability data for soul/potential resistances
+      const ab = abilityMap.get(String(m.no || m.name));
+      if (ab && ab.abilities) {
+        for (const a of ab.abilities) {
+          if (keywords.some(k => (a.name && a.name.includes(k)) || (a.effect && a.effect.includes(k)))) { s += 8; break; }
+        }
+      }
+    }
+    return s;
+  }
+
+  // Pick leader (highest leader_score among owned, prefer counter element)
+  const leaderCands = owned.filter(m => m.leader_score >= 8).sort((a, b) => {
+    const aEl = counterEl && a.element === counterEl ? 20 : 0;
+    const bEl = counterEl && b.element === counterEl ? 20 : 0;
+    return (b.leader_score + bEl) - (a.leader_score + aEl);
+  });
+  const leader = leaderCands[0] || owned.sort((a, b) => b.leader_score - a.leader_score)[0];
+
+  // Pick 3 subs
+  const subs = owned
+    .filter(m => m.name !== leader.name)
+    .map(m => ({ m, score: scoreDungeon(m) }))
+    .sort((a, b) => b.score - a.score);
+
+  // Ensure role diversity for boss content
+  const team = [];
+  const usedNames = new Set();
+  const rolePriority = gimmicks.length > 0 ? ["攻", "輔", "防"] : ["攻", "攻", "輔"];
+  for (const role of rolePriority) {
+    let best = null, bestScore = -1;
+    for (const c of subs) {
+      if (usedNames.has(c.m.name)) continue;
+      const roles = getRoles(c.m);
+      if (!roles.includes(role)) continue;
+      if (c.score > bestScore) { bestScore = c.score; best = c; }
+    }
+    if (best) { team.push({ ...best, role }); usedNames.add(best.m.name); }
+  }
+  // Fill remaining slots
+  for (const c of subs) {
+    if (team.length >= 3) break;
+    if (!usedNames.has(c.m.name)) {
+      team.push({ ...c, role: getRoles(c.m)[0] });
+      usedNames.add(c.m.name);
+    }
+  }
+
+  let html = '<div class="dungeon-result-title">推薦隊伍</div>';
+  if (counterEl) html += '<div style="font-size:11px;color:var(--text-dim);margin-bottom:8px">剋屬：' + counterEl + '屬</div>';
+  html += '<div class="team-slots">';
+  html += renderTeamSlot(leader, "L", { dgClick: true, showNo: false });
+  for (const c of team) html += renderTeamSlot(c.m, c.role, { dgClick: true, showNo: false });
+  html += '</div>';
+
+  // Show gimmick coverage
+  if (gimmicks.length > 0) {
+    html += '<div style="margin-top:10px;font-size:11px;color:var(--text-dim)">';
+    const allTeam = [leader, ...team.map(c => c.m)];
+    for (const gm of gimmicks) {
+      const keywords = GIMMICK_TAGS[gm] || [];
+      const covered = allTeam.some(m => m.tags && m.tags.some(t => keywords.some(k => t.includes(k))));
+      html += '<div>' + (covered ? "✓" : "✗") + ' ' + gm + (covered ? " — 已覆蓋" : " — 未覆蓋，注意！") + '</div>';
+    }
+    html += '</div>';
+  }
+
+  document.getElementById("dungeonResult").innerHTML = html;
+  document.querySelectorAll("#dungeonResult [data-dg-click]").forEach(slot => {
+    slot.addEventListener("click", () => {
+      document.getElementById("dungeonOverlay").classList.remove("active");
+      unlockScroll();
+      showDetail(slot.dataset.name);
+    });
+  });
+});
+
+// === Feature: Update Log (New Character Tracking) ===
+const KNOWN_NOS_KEY = "sb_known_nos";
+const NEW_THRESHOLD = 50; // show top N newest as potentially new
+
+function loadKnownNos() {
+  try {
+    const data = localStorage.getItem(KNOWN_NOS_KEY);
+    if (data) {
+      const parsed = JSON.parse(data);
+      if (Array.isArray(parsed)) _knownNos = new Set(parsed);
+      else { localStorage.removeItem(KNOWN_NOS_KEY); _knownNos = new Set(); }
+    }
+  } catch (e) {
+    console.warn("sb_known_nos corrupted, resetting:", e);
+    localStorage.removeItem(KNOWN_NOS_KEY);
+    _knownNos = new Set();
+  }
+}
+
+function saveKnownNos() {
+  localStorage.setItem(KNOWN_NOS_KEY, JSON.stringify([..._knownNos]));
+}
+
+function getNewMonsters() {
+  if (_knownNos.size === 0) return []; // first visit: no "new" ones
+  return allMonsters
+    .filter(m => m.no && !_knownNos.has(m.no))
+    .sort((a, b) => b.no - a.no);
+}
+
+function isNewMonster(m) {
+  if (_knownNos.size === 0) return false;
+  return m.no && !_knownNos.has(m.no);
+}
+
+function updateNewBadge() {
+  const count = getNewMonsters().length;
+  const btn = document.getElementById("updateLogBtn");
+  const existing = btn.querySelector(".new-count-badge");
+  if (existing) existing.remove();
+  if (count > 0) {
+    btn.insertAdjacentHTML("beforeend", '<span class="new-count-badge">' + count + '</span>');
+  }
+}
+
+function renderUpdateLog() {
+  const newOnes = getNewMonsters();
+  const container = document.getElementById("updateLogContent");
+  if (newOnes.length === 0) {
+    container.innerHTML = '<div class="update-log-empty">目前沒有新增的角色</div>';
+    return;
+  }
+  const maxShow = 50;
+  const truncated = newOnes.length > maxShow;
+  let html = '<div style="font-size:12px;color:var(--accent);margin-bottom:8px">新增 ' + newOnes.length + ' 隻角色' +
+    (truncated ? '<span style="color:var(--text-dim)"> (顯示前 ' + maxShow + ' 隻)</span>' : '') + '</div>';
+  for (const m of newOnes.slice(0, maxShow)) {
+    const elBadge = m.element ? '<span class="el-badge ' + elClass(m.element) + '" style="display:inline-block;width:16px;height:16px;line-height:16px;font-size:9px;text-align:center;border-radius:50%;margin-right:4px">' + m.element + '</span>' : '';
+    html += '<div class="update-log-item" data-name="' + escAttr(m.name) + '">' +
+      (m.icon ? '<img src="' + m.icon + '" alt="" loading="lazy">' : '<div style="width:40px;height:40px;background:var(--bg);border-radius:6px"></div>') +
+      '<div class="update-log-info">' +
+        '<div class="update-log-name">' + elBadge + escHtml(m.name) + '</div>' +
+        '<div class="update-log-meta">No.' + m.no + ' ★' + (m.rarity || "?") + ' ' + m.type1 + '/' + m.type2 + '</div>' +
+      '</div>' +
+    '</div>';
+  }
+  container.innerHTML = html;
+
+  // Click to view detail
+  container.querySelectorAll(".update-log-item").forEach(item => {
+    item.addEventListener("click", () => {
+      document.getElementById("updateLogOverlay").classList.remove("active");
+      unlockScroll();
+      showDetail(item.dataset.name);
+    });
+  });
+}
+
+document.getElementById("updateLogBtn").addEventListener("click", () => {
+  renderUpdateLog();
+  document.getElementById("updateLogOverlay").classList.add("active");
+  lockScroll();
+});
+makeModalCloseable("updateLogOverlay", "updateLogClose");
+document.getElementById("updateLogMarkRead").addEventListener("click", () => {
+  // Mark all current monsters as known
+  for (const m of allMonsters) {
+    if (m.no) _knownNos.add(m.no);
+  }
+  saveKnownNos();
+  updateNewBadge();
+  renderUpdateLog();
+  _cardHtmlCache.clear();
+  renderGrid();
+});
+
+// === Mobile art expand toggle ===
+document.getElementById("detailArtWrap").addEventListener("click", function() {
+  if (window.innerWidth <= 600) this.classList.toggle("expanded");
+});
+
+// === Mobile "more" toggle ===
+document.getElementById("moreToggle").addEventListener("click", function() {
+  const controls = this.closest(".controls");
+  const expanded = controls.classList.toggle("show-more");
+  this.textContent = expanded ? "收起 ▲" : "更多功能 ▼";
+});
+
+// === Init ===
+loadRecent();
+loadSavedTeams();
+loadKnownNos();
+init();
+</script>
+</body>
+</html>
